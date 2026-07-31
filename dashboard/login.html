@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Levaro — Connexion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/input.css">
+<style>
+  body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+  .auth-wrap { width: 100%; max-width: 400px; }
+  .auth-error { background: var(--danger-light); color: var(--danger); padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; display: none; }
+</style>
+</head>
+<body>
+
+<div class="auth-wrap">
+  <div class="form-card">
+    <h1 class="logo" style="margin-bottom: 24px;">Connexion à Levaro</h1>
+
+    <p class="auth-error" id="error-box"></p>
+
+    <form id="login-form">
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" required>
+      </div>
+      <div class="form-group">
+        <label for="password">Mot de passe</label>
+        <input type="password" id="password" required>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn-primary" style="width:100%;">Se connecter</button>
+      </div>
+    </form>
+    <p style="margin-top:18px; font-size:14px; text-align:center;">
+      Pas encore de compte ? <a href="/signup.html" style="color:var(--turquoise);">Créer un compte</a>
+    </p>
+  </div>
+</div>
+
+<script>
+  const API_BASE = 'http://localhost:8000/api';
+  const form = document.getElementById('login-form');
+  const errorBox = document.getElementById('error-box');
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    errorBox.style.display = 'none';
+
+    try {
+      const response = await fetch(`${API_BASE}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Connexion impossible.');
+      }
+
+      localStorage.setItem('levaro_token', data.token);
+      window.location.href = '/index.html';
+
+    } catch (error) {
+      errorBox.textContent = error.message;
+      errorBox.style.display = 'block';
+    }
+  });
+</script>
+
+</body>
+</html>

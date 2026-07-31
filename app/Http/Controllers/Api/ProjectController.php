@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Project;
+use Illuminate\Http\Request;
+
+class ProjectController extends Controller
+{
+    public function index(Request $request)
+    {
+        $projects = $request->user()
+            ->projects()
+            ->with(['client', 'quotes' => fn ($q) => $q->latest()])
+            ->latest()
+            ->get();
+
+        return response()->json($projects);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'client_id' => ['required', 'exists:clients,id'],
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'currency' => ['nullable', 'string', 'size:3'],
+            'locale' => ['nullable', 'string', 'max:5'],
+        ]);
+
+        $project = $request->user()->projects()->create($validated);
+
+        return response()->json($project->load('client'), 201);
+    }
+
+    public function show(Request $request, Project $project)
+    {
+        $this->authorize('view', $project);
+
+        return response()->json($project->load('client', 'quotes'));
+    }
+
+    public function update(Request $request, Project $project)
+    {
+        $this->authorize('update', $project);
+
+        $validated = $request->validate([
+            'name' => ['sometimes', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+        ]);
+
+        $project->update($validated);
+
+        return response()->json($project->load('client'));
+    }
+
+    public function destroy(Request $request, Project $project)
+    {
+        $this->authorize('delete', $project);
+
+        $project->delete();
+
+        return response()->json(null, 204);
+    }
+}

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Levaro — Tableau de bord</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/input.css">
+</head>
+<body>
+
+<script>
+  if (!localStorage.getItem('levaro_token')) {
+    window.location.href = '/login.html';
+  }
+</script>
+
+<div class="wrap">
+  <header>
+    <span class="logo" id="user-greeting">Levaro</span>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <a href="/new-project.html" class="btn-primary" style="text-decoration:none; display:inline-flex; align-items:center;">+ Nouveau projet</a>
+      <button id="logout-btn" class="btn-secondary">Déconnexion</button>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat-card">
+      <p class="stat-label">Projets actifs</p>
+      <p class="stat-value" id="stat-projects">—</p>
+    </div>
+    <div class="stat-card">
+      <p class="stat-label">Devis en attente</p>
+      <p class="stat-value" id="stat-pending">—</p>
+    </div>
+    <div class="stat-card">
+      <p class="stat-label">Taux d'acceptation</p>
+      <p class="stat-value" id="stat-rate">—</p>
+    </div>
+    <div class="stat-card">
+      <p class="stat-label">Facturé ce mois</p>
+      <p class="stat-value" id="stat-invoiced">—</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-head">
+      <span>Projet</span><span>Client</span><span>Montant</span><span>Statut</span><span></span>
+    </div>
+    <div id="projects-list">
+      <p style="padding:20px; color:#8A8D8B;">Chargement...</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API_BASE = 'http://localhost:8000/api';
+  const AUTH_TOKEN = localStorage.getItem('levaro_token');
+
+  async function apiCall(path, method = 'GET') {
+    const response = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers: {
+        'Authorization': `Bearer ${AUTH_TOKEN}`,
+        'Accept': 'application/json',
+      },
+    });
+    if (!response.ok) throw new Error(`Erreur ${response.status}`);
+    if (response.status === 204) return null;
+    return response.json();
+  }
+
+  const statusLabels = {
+    pending: { label: 'En attente', cls: 'pill-brass' },
+    accepted: { label: 'Accepté', cls: 'pill-turquoise' },
+    declined: { label: 'Refusé', cls: 'pill-danger' },
+    invoiced: { label: 'Facturé', cls: 'pill-navy' },
+  };
+
+  function formatAmount(amount, currency) {
+    if (amount == null) return '—';
+    return new Intl.NumberFormat('fr-FR').format(amount) + ' ' + (currency || 'XOF');
+  }
+
+  async function loadDashboard() {
+    try {
+      const user = await apiCall('/user');
+      document.getElementById('user-greeting').textContent = `Levaro — ${user.name}`;
+
+      const projects = await apiCall('/projects');
+
+      document.getElementById('stat-projects').textContent = projects.length;
+
+      let pendingCount = 0;
+      let acceptedCount = 0;
+
+      const listEl = document.getElementById('projects-list');
+      listEl.innerHTML = '';
+
+      if (projects.length === 0) {
+        listEl.innerHTML = '<p style="padding:20px; color:#8A8D8B;">Aucun projet pour l\'instant — crée ton premier projet.</p>';
+      }
+
+      projects.forEach((project) => {
+        const latestQuote = project.quotes && project.quotes[0];
+        const status = latestQuote ? statusLabels[latestQuote.status] : null;
+
+        if (latestQuote?.status === 'pending') pendingCount++;
+        if (latestQuote?.status === 'accepted') acceptedCount++;
+
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML = `
+          <span class="project-name">${project.name}</span>
+          <span class="client-name">${project.client?.name ?? '—'}</span>
+          <span class="amount">${latestQuote ? formatAmount(latestQuote.amount, latestQuote.currency) : '—'}</span>
+          <span class="pill ${status ? status.cls : 'pill-brass'}">${status ? status.label : 'Sans devis'}</span>
+          <span style="display:flex; gap:12px; align-items:center;">
+            <a href="/edit-project.html?id=${project.id}" style="color:var(--turquoise); font-size:13px; text-decoration:none;">Modifier</a>
+            <button class="delete-btn" data-id="${project.id}" style="background:none; border:none; color:#B4B2A9; cursor:pointer; font-size:13px;">Supprimer</button>
+          </span>
+        `;
+        listEl.appendChild(row);
+      });
+
+      document.getElementById('stat-pending').textContent = pendingCount;
+      const rate = projects.length ? Math.round((acceptedCount / projects.length) * 100) : 0;
+      document.getElementById('stat-rate').textContent = `${rate}%`;
+      document.getElementById('stat-invoiced').textContent = '—';
+
+      document.querySelectorAll('.delete-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('Supprimer ce projet ?')) return;
+          await apiCall(`/projects/${btn.dataset.id}`, 'DELETE');
+          loadDashboard();
+        });
+      });
+
+    } catch (error) {
+      console.error(error);
+      document.getElementById('projects-list').innerHTML = `<p style="padding:20px; color:var(--danger);">Erreur de chargement : ${error.message}</p>`;
+    }
+  }
+
+  document.getElementById('logout-btn').addEventListener('click', async () => {
+    await apiCall('/logout', 'POST').catch(() => {});
+    localStorage.removeItem('levaro_token');
+    window.location.href = '/login.html';
+  });
+
+  loadDashboard();
+</script>
+
+</body>
+</html>

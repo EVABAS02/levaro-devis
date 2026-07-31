@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Levaro — Modifier le projet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/input.css">
+</head>
+<body>
+
+<script>
+  if (!localStorage.getItem('levaro_token')) {
+    window.location.href = '/login.html';
+  }
+</script>
+
+<div class="wrap">
+  <a href="/index.html" class="back-link">← Retour au tableau de bord</a>
+
+  <div class="form-card">
+    <h1 class="logo" style="margin-bottom: 24px;">Modifier le projet</h1>
+
+    <form id="edit-project-form">
+      <p class="form-section-title">Projet</p>
+      <div class="form-group">
+        <label for="project-name">Nom du projet</label>
+        <input type="text" id="project-name" required>
+      </div>
+      <div class="form-group">
+        <label for="project-description">Description</label>
+        <textarea id="project-description" placeholder="Détails du projet (facultatif)"></textarea>
+      </div>
+
+      <p class="form-section-title">Client</p>
+      <div class="form-group">
+        <label for="client-name">Nom du client</label>
+        <input type="text" id="client-name" required>
+      </div>
+      <div class="form-row-split">
+        <div class="form-group">
+          <label for="client-email">Email du client</label>
+          <input type="email" id="client-email" required>
+        </div>
+        <div class="form-group">
+          <label for="client-phone">Téléphone</label>
+          <input type="tel" id="client-phone" placeholder="+229 ...">
+        </div>
+      </div>
+
+      <p class="form-section-title">Devis</p>
+      <div class="form-row-split">
+        <div class="form-group">
+          <label for="quote-amount">Montant</label>
+          <input type="number" id="quote-amount">
+        </div>
+        <div class="form-group">
+          <label for="quote-currency">Devise</label>
+          <select id="quote-currency">
+            <option value="XOF">FCFA (XOF)</option>
+            <option value="EUR">Euro (EUR)</option>
+            <option value="USD">Dollar (USD)</option>
+          </select>
+        </div>
+      </div>
+      <p id="no-quote-message" style="display:none; font-size:13px; color:#8A8D8B; margin-top:-8px;">Aucun devis pour ce projet — impossible de modifier un montant.</p>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary">Enregistrer les modifications</button>
+        <a href="/index.html" class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center;">Annuler</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const API_BASE = 'http://localhost:8000/api';
+  const AUTH_TOKEN = localStorage.getItem('levaro_token');
+  const params = new URLSearchParams(window.location.search);
+  const projectId = params.get('id');
+
+  if (!projectId) {
+    alert('Aucun projet sélectionné.');
+    window.location.href = '/index.html';
+  }
+
+  let currentQuoteId = null;
+  let currentClientId = null;
+
+  async function apiCall(path, method = 'GET', body) {
+    const response = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers: {
+        'Authorization': `Bearer ${AUTH_TOKEN}`,
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || `Erreur ${response.status}`);
+    }
+    if (response.status === 204) return null;
+    return response.json();
+  }
+
+  async function loadProject() {
+    try {
+      const project = await apiCall(`/projects/${projectId}`);
+
+      document.getElementById('project-name').value = project.name;
+      document.getElementById('project-description').value = project.description || '';
+
+      currentClientId = project.client.id;
+      document.getElementById('client-name').value = project.client.name;
+      document.getElementById('client-email').value = project.client.email;
+      document.getElementById('client-phone').value = project.client.phone || '';
+
+      const latestQuote = project.quotes && project.quotes[0];
+      if (latestQuote) {
+        currentQuoteId = latestQuote.id;
+        document.getElementById('quote-amount').value = latestQuote.amount;
+        document.getElementById('quote-currency').value = latestQuote.currency;
+      } else {
+        document.getElementById('quote-amount').disabled = true;
+        document.getElementById('quote-currency').disabled = true;
+        document.getElementById('no-quote-message').style.display = 'block';
+      }
+    } catch (error) {
+      alert(`Impossible de charger le projet : ${error.message}`);
+      window.location.href = '/index.html';
+    }
+  }
+
+  const form = document.getElementById('edit-project-form');
+  const submitButton = form.querySelector('button[type="submit"]');
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    submitButton.disabled = true;
+    submitButton.textContent = 'Enregistrement...';
+
+    try {
+      await apiCall(`/clients/${currentClientId}`, 'PUT', {
+        name: document.getElementById('client-name').value,
+        email: document.getElementById('client-email').value,
+        phone: document.getElementById('client-phone').value || null,
+      });
+
+      await apiCall(`/projects/${projectId}`, 'PUT', {
+        name: document.getElementById('project-name').value,
+        description: document.getElementById('project-description').value || null,
+      });
+
+      if (currentQuoteId) {
+        await apiCall(`/projects/${projectId}/quotes/${currentQuoteId}`, 'PUT', {
+          amount: parseFloat(document.getElementById('quote-amount').value),
+          currency: document.getElementById('quote-currency').value,
+        });
+      }
+
+      window.location.href = '/index.html';
+
+    } catch (error) {
+      alert(`Erreur lors de la modification : ${error.message}`);
+      submitButton.disabled = false;
+      submitButton.textContent = 'Enregistrer les modifications';
+    }
+  });
+
+  loadProject();
+</script>
+
+</body>
+</html>
