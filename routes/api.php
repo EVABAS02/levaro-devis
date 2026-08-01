@@ -23,4 +23,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('projects/{project}/quotes/{quote}', [QuoteController::class, 'show']);
     Route::put('projects/{project}/quotes/{quote}', [QuoteController::class, 'update']);
     Route::delete('projects/{project}/quotes/{quote}', [QuoteController::class, 'destroy']);
+    Route::post('projects/{project}/invitations', [\App\Http\Controllers\Api\InvitationController::class, 'store']);
 });
