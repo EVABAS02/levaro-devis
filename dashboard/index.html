@@ -105,7 +105,8 @@
 
       projects.forEach((project) => {
         const latestQuote = project.quotes && project.quotes[0];
-        const status = latestQuote ? statusLabels[latestQuote.status] : null;
+        const displayStatus = latestQuote?.status === 'accepted' ? 'invoiced' : latestQuote?.status;
+        const status = latestQuote ? statusLabels[displayStatus] : null;
 
         if (latestQuote?.status === 'pending') pendingCount++;
         if (latestQuote?.status === 'accepted') acceptedCount++;
@@ -118,7 +119,7 @@
           <span class="amount">${latestQuote ? formatAmount(latestQuote.amount, latestQuote.currency) : '—'}</span>
           <span class="pill ${status ? status.cls : 'pill-brass'}">${status ? status.label : 'Sans devis'}</span>
           <span style="display:flex; gap:12px; align-items:center;">
-            ${status?.label === 'En attente' ? `<button class="send-invite-btn" data-id="${project.id}" style="background:none; border:none; color:var(--turquoise); cursor:pointer; font-size:13px;">Envoyer au client</button>` : ''}
+            ${latestQuote?.status === 'pending' ? `<button class="send-invite-btn" data-id="${project.id}" style="background:none; border:none; color:var(--turquoise); cursor:pointer; font-size:13px;">Envoyer au client</button>` : ''}
             <a href="/edit-project.html?id=${project.id}" style="color:var(--turquoise); font-size:13px; text-decoration:none;">Modifier</a>
             <button class="delete-btn" data-id="${project.id}" style="background:none; border:none; color:#B4B2A9; cursor:pointer; font-size:13px;">Supprimer</button>
           </span>
@@ -129,7 +130,13 @@
       document.getElementById('stat-pending').textContent = pendingCount;
       const rate = projects.length ? Math.round((acceptedCount / projects.length) * 100) : 0;
       document.getElementById('stat-rate').textContent = `${rate}%`;
-      document.getElementById('stat-invoiced').textContent = '—';
+    const invoicedTotal = projects.reduce((sum, p) => {
+  const q = p.quotes && p.quotes[0];
+  return q?.status === 'accepted' ? sum + Number(q.amount) : sum;
+}, 0);
+document.getElementById('stat-invoiced').textContent = invoicedTotal > 0
+  ? new Intl.NumberFormat('fr-FR').format(invoicedTotal) + ' XOF'
+  : '—';
 
       document.querySelectorAll('.delete-btn').forEach((btn) => {
         btn.addEventListener('click', async () => {
