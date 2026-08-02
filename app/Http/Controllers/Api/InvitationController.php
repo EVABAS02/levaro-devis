@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\QuoteInvitationMail;
 use App\Models\Project;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 class InvitationController extends Controller
@@ -25,7 +26,18 @@ class InvitationController extends Controller
             'expires_at' => now()->addDays(14),
         ]);
 
-        Mail::to($project->client->email)->send(new QuoteInvitationMail($invitation, $quote));
+        try {
+            Mail::to($project->client->email)->send(new QuoteInvitationMail($invitation, $quote));
+        } catch (\Throwable $e) {
+            Log::error('Echec envoi email invitation', [
+                'invitation_id' => $invitation->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'message' => 'Invitation créée, mais l\'email n\'a pas pu être envoyé. Réessaie dans quelques instants.',
+            ], 201);
+        }
 
         return response()->json(['message' => 'Invitation envoyée.'], 201);
     }
