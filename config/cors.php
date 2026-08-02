@@ -19,7 +19,10 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['https://getlevaro.com'],
+    'allowed_origins' => [
+        'https://getlevaro.com',
+        'https://levaro-devis.onrender.com',
+    ],
 
     'allowed_origins_patterns' => ['#^http://localhost:\d+$#'],
 
