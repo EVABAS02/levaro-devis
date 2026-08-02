@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\InvoiceMail;
 use App\Mail\QuoteDeclinedMail;
 use App\Models\Invitation;
+use App\Models\Invoice;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
@@ -37,7 +39,17 @@ class PortalController extends Controller
 
         $quote->update(['status' => 'accepted', 'responded_at' => now()]);
 
-        return view('portal.closed', ['message' => 'Merci ! Le devis a été accepté. Une facture vous parviendra sous peu.']);
+        $invoice = $quote->invoice()->create([
+            'reference' => 'FAC-' . now()->format('Y') . '-' . str_pad(Invoice::count() + 1, 4, '0', STR_PAD_LEFT),
+            'amount' => $quote->amount,
+            'currency' => $quote->currency,
+            'status' => 'sent',
+            'sent_at' => now(),
+        ]);
+
+        Mail::to($invitation->project->client->email)->send(new InvoiceMail($invoice));
+
+        return view('portal.closed', ['message' => 'Merci ! Le devis a été accepté. Votre facture vous a été envoyée par email.']);
     }
 
     public function decline(Request $request, Invitation $invitation)
