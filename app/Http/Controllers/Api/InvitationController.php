@@ -26,18 +26,12 @@ class InvitationController extends Controller
             'expires_at' => now()->addDays(14),
         ]);
 
-        try {
-            Mail::to($project->client->email)->send(new QuoteInvitationMail($invitation, $quote));
-        } catch (\Throwable $e) {
-            Log::error('Echec envoi email invitation', [
-                'invitation_id' => $invitation->id,
-                'error' => $e->getMessage(),
-            ]);
+    $html = view('emails.quote-invitation', ['invitation' => $invitation, 'quote' => $quote, 'portalUrl' => (new QuoteInvitationMail($invitation, $quote))->portalUrl])->render();
+$sent = app(\App\Services\BrevoMailer::class)->send($project->client->email, 'Vous avez reçu un devis sur Levaro', $html);
 
-            return response()->json([
-                'message' => 'Invitation créée, mais l\'email n\'a pas pu être envoyé. Réessaie dans quelques instants.',
-            ], 201);
-        }
+if (!$sent) {
+    return response()->json(['message' => "Invitation créée, mais l'email n'a pas pu être envoyé."], 201);
+}
 
         return response()->json(['message' => 'Invitation envoyée.'], 201);
     }

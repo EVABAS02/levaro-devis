@@ -47,7 +47,8 @@ class PortalController extends Controller
             'sent_at' => now(),
         ]);
 
-        Mail::to($invitation->project->client->email)->send(new InvoiceMail($invoice));
+    $html = view('emails.invoice', ['invoice' => $invoice])->render();
+    app(\App\Services\BrevoMailer::class)->send($invitation->project->client->email, 'Votre facture Levaro — ' . $invoice->reference, $html);
 
         return view('portal.closed', ['message' => 'Merci ! Le devis a été accepté. Votre facture vous a été envoyée par email.']);
     }
@@ -70,7 +71,8 @@ class PortalController extends Controller
             'responded_at' => now(),
         ]);
 
-        Mail::to($invitation->project->user->email)->send(new QuoteDeclinedMail($quote));
+        $html = view('emails.quote-declined', ['quote' => $quote])->render();
+    app(\App\Services\BrevoMailer::class)->send($invitation->project->user->email, 'Un devis a été décliné', $html);
 
         return view('portal.closed', ['message' => 'Votre réponse a bien été transmise.']);
     }
