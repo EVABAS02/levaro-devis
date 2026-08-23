@@ -1,0 +1,15 @@
+{
+  "projects": {
+    "default": "levaro-9936a"
+  },
+  "targets": {
+    "levaro-9936a": {
+      "hosting": {
+        "dashboard": [
+          "levaro-dashboard"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

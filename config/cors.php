@@ -22,6 +22,8 @@ return [
     'allowed_origins' => [
         'https://getlevaro.com',
         'https://levaro-devis.onrender.com',
+        'https://levaro-dashboard.web.app',
+        'https://levaro-dashboard.firebaseapp.com',
     ],
 
     'allowed_origins_patterns' => ['#^http://localhost:\d+$#'],
