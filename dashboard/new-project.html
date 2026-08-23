@@ -6,7 +6,7 @@
 <title>Levaro — Nouveau projet</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/src/input.css">
 </head>
 <body>
@@ -75,7 +75,7 @@
 </div>
 
 <script>
-const API_BASE = 'https://levaro-devis.onrender.com/api';
+  const API_BASE = 'https://levaro-devis.onrender.com/api';
   const AUTH_TOKEN = localStorage.getItem('levaro_token');
 
   async function apiCall(path, method, body) {
@@ -89,12 +89,13 @@ const API_BASE = 'https://levaro-devis.onrender.com/api';
       body: body ? JSON.stringify(body) : undefined,
     });
 
+    const data = await response.json().catch(() => ({}));
+
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || `Erreur ${response.status}`);
+      throw new Error(data.message || `Erreur ${response.status}`);
     }
 
-    return response.json();
+    return data;
   }
 
   const form = document.getElementById('new-project-form');
@@ -108,28 +109,39 @@ const API_BASE = 'https://levaro-devis.onrender.com/api';
 
     try {
       console.log('Étape 1 : création du client...');
-      const client = await apiCall('/clients', 'POST', {
+      const clientResponse = await apiCall('/clients', 'POST', {
         name: document.getElementById('client-name').value,
         email: document.getElementById('client-email').value,
         phone: document.getElementById('client-phone').value || null,
       });
-      console.log('Client créé :', client);
+      console.log('Client créé :', clientResponse);
+
+      // Récupération sécurisée de l'ID du client (direct ou via .data)
+      const clientId = clientResponse.id || clientResponse.data?.id;
+      if (!clientId) {
+        throw new Error("Impossible de récupérer l'ID du client.");
+      }
 
       console.log('Étape 2 : création du projet...');
-      const project = await apiCall('/projects', 'POST', {
-        client_id: client.id,
+      const projectResponse = await apiCall('/projects', 'POST', {
+        client_id: clientId,
         name: document.getElementById('project-name').value,
         description: document.getElementById('project-description').value || null,
         currency: document.getElementById('quote-currency').value,
       });
-      console.log('Projet créé :', project);
+      console.log('Projet créé :', projectResponse);
+
+      const projectId = projectResponse.id || projectResponse.data?.id;
+      if (!projectId) {
+        throw new Error("Impossible de récupérer l'ID du projet.");
+      }
 
       console.log('Étape 3 : création du devis...');
-      const quote = await apiCall(`/projects/${project.id}/quotes`, 'POST', {
+      const quoteResponse = await apiCall(`/projects/${projectId}/quotes`, 'POST', {
         amount: parseFloat(document.getElementById('quote-amount').value),
         currency: document.getElementById('quote-currency').value,
       });
-      console.log('Devis créé :', quote);
+      console.log('Devis créé :', quoteResponse);
 
       console.log('Redirection vers le dashboard...');
       window.location.assign('/index.html');

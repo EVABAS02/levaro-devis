@@ -6,43 +6,231 @@
 <title>Levaro — Connexion</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/src/input.css">
 <style>
-  body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-  .auth-wrap { width: 100%; max-width: 400px; }
-  .auth-error { background: var(--danger-light); color: var(--danger); padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; display: none; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; background: #C54117; /* Fond extérieur orange/rouge profond */
+    margin: 0; padding: 20px; font-family: 'Manrope', sans-serif;
+  }
+
+  .auth-wrap { width: 100%; max-width: 900px; }
+
+  /* Carte principale avec le dégradé orange unifié exact de la maquette */
+  .split-card {
+    display: flex;
+    background: linear-gradient(135deg, #F89B29 0%, #E24A22 100%);
+    border-radius: 36px;
+    box-shadow: 0 25px 60px rgba(138, 38, 10, 0.4);
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* --- PANNEAU DE GAUCHE --- */
+  .brand-panel {
+    width: 45%;
+    padding: 50px 40px;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    border-right: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  /* Lignes de quadrillage géométrique de fond */
+  .brand-panel::before {
+    content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+    background-image: linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px);
+    background-size: 50px 50px; transform: rotate(15deg); pointer-events: none;
+  }
+
+  .brand-title {
+    font-family: 'Montserrat', sans-serif; font-weight: 300;
+    font-size: 28px; letter-spacing: 3px; margin: 0; position: relative; z-index: 10;
+  }
+
+  /* Sphères 3D pur CSS parfaitement positionnées */
+  .spheres-container { position: relative; height: 240px; margin: 20px 0; z-index: 5; }
+
+  .sphere { border-radius: 50%; position: absolute; }
+  .sphere-lg {
+    width: 190px; height: 190px;
+    background: radial-gradient(circle at 30% 25%, #FFF 0%, #FFCC80 15%, #F07318 55%, #A6300C 90%);
+    box-shadow: 15px 25px 35px rgba(120, 30, 5, 0.5), inset -10px -10px 20px rgba(0,0,0,0.15);
+    top: 15px; left: -25px; z-index: 2;
+  }
+  .sphere-sm {
+    width: 125px; height: 125px;
+    background: radial-gradient(circle at 30% 25%, #FFF 0%, #FFCC80 15%, #F07318 55%, #A6300C 90%);
+    box-shadow: 10px 15px 25px rgba(120, 30, 5, 0.4);
+    top: -10px; right: 10px; z-index: 1;
+  }
+
+  .brand-text {
+    font-size: 12px; line-height: 1.6; font-weight: 400;
+    opacity: 0.9; margin: 0; position: relative; z-index: 10;
+  }
+
+  /* --- PANNEAU DE DROITE (FORMULAIRE) --- */
+  .form-panel {
+    width: 55%; padding: 50px 55px; background: transparent;
+  }
+
+  .auth-error {
+    background: rgba(197, 48, 48, 0.2); color: #FFF; border: 1px solid rgba(255,255,255,0.3);
+    padding: 12px 16px; border-radius: 12px; font-size: 13px;
+    font-weight: 600; margin-bottom: 24px; display: none;
+  }
+
+  /* Onglets de navigation haut de formulaire */
+  .tabs { display: flex; justify-content: flex-start; gap: 40px; margin-bottom: 40px; }
+  .tabs a {
+    text-decoration: none; font-family: 'Montserrat', sans-serif;
+    font-weight: 500; font-size: 15px; color: rgba(255, 255, 255, 0.6);
+    position: relative; padding-bottom: 8px; text-transform: lowercase;
+  }
+  .tabs a.active { color: #FFFFFF; font-weight: 700; }
+  .tabs a.active::after {
+    content: ''; position: absolute; bottom: 0; left: 0;
+    width: 45px; height: 3px; background: #FFFFFF; border-radius: 3px;
+  }
+
+  /* Champs en pilule avec bordure blanche semi-transparente */
+  .pill-input-group {
+    display: flex; align-items: center;
+    border: 1.5px solid rgba(255, 255, 255, 0.6);
+    border-radius: 50px; padding: 6px 20px; margin-bottom: 18px;
+    background: rgba(255, 255, 255, 0.05); transition: all 0.2s ease; position: relative;
+  }
+  .pill-input-group:focus-within {
+    border-color: #FFFFFF; background: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.15);
+  }
+  .pill-input-group label {
+    display: flex; align-items: center; font-family: 'Montserrat', sans-serif;
+    font-size: 11px; font-weight: 700; color: #FFFFFF;
+    white-space: nowrap; margin-right: 14px; min-width: 65px; text-transform: lowercase;
+  }
+  .pill-input-group label .arrow { margin-left: 6px; font-size: 8px; color: #FFFFFF; }
+
+  .pill-input-group input {
+    border: none !important; background: transparent !important;
+    box-shadow: none !important; padding: 10px 0 !important;
+    width: 100%; color: #FFFFFF; font-family: 'Manrope', sans-serif;
+    font-weight: 600; font-size: 14px;
+  }
+  .pill-input-group input:focus { outline: none; box-shadow: none; }
+  .pill-input-group input::placeholder { color: rgba(255, 255, 255, 0.5); font-weight: 500; }
+
+  /* Bouton Œil */
+  .eye-toggle {
+    background: none; border: none; cursor: pointer; color: rgba(255, 255, 255, 0.7);
+    display: flex; align-items: center; justify-content: center;
+    padding: 8px; transition: color 0.2s; position: absolute; right: 16px;
+  }
+  .eye-toggle:hover { color: #FFFFFF; }
+
+  /* Bouton Submit rouge style maquette */
+  .btn-submit {
+    background: #BD2B2B; color: white; border: none;
+    padding: 12px 32px; border-radius: 50px;
+    font-family: 'Montserrat', sans-serif; font-size: 13px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    text-transform: lowercase; margin-top: 10px; float: right;
+    transition: all 0.2s; box-shadow: 0 6px 20px rgba(150, 20, 20, 0.4);
+  }
+  .btn-submit:hover { transform: translateY(-2px); background: #C93232; }
+  .btn-submit .arrow { font-size: 9px; }
+  .clearfix::after { content: ""; clear: both; display: table; }
+
+  /* RESPONSIVE MOBILE */
+  @media (max-width: 768px) {
+    .split-card { flex-direction: column; border-radius: 24px; }
+    .brand-panel { width: 100%; height: 180px; padding: 24px; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.15); }
+    .brand-text { display: none; }
+    .spheres-container { height: 100%; margin: 0; position: absolute; top: 0; right: -20px; width: 100%; pointer-events: none; }
+    .sphere-lg { top: -20px; left: auto; right: 20px; width: 130px; height: 130px; }
+    .sphere-sm { top: 30px; right: -20px; width: 85px; height: 85px; }
+    .form-panel { width: 100%; padding: 40px 24px; }
+  }
 </style>
 </head>
 <body>
 
 <div class="auth-wrap">
-  <div class="form-card">
-    <h1 class="logo" style="margin-bottom: 24px;">Connexion à Levaro</h1>
+  <div class="split-card">
 
-    <p class="auth-error" id="error-box"></p>
+    <!-- Panneau de gauche : Design 3D & Texte descriptif Levaro -->
+    <div class="brand-panel">
+      <h2 class="brand-title">LEVARO</h2>
+      <div class="spheres-container">
+        <div class="sphere sphere-lg"></div>
+        <div class="sphere sphere-sm"></div>
+      </div>
+      <p class="brand-text">
+        Pilotez vos projets, simplifiez vos devis et suivez votre croissance en un clin d'œil. La solution tout-en-un pour structurer votre activité.
+      </p>
+    </div>
 
-    <form id="login-form">
-      <div class="form-group">
-        <label for="email">Email</label>
-        <input type="email" id="email" required>
+    <!-- Panneau de droite : Formulaire de connexion -->
+    <div class="form-panel">
+
+      <div class="tabs">
+        <a href="/signup.html">sign up</a>
+        <a href="#" class="active">login</a>
       </div>
-      <div class="form-group">
-        <label for="password">Mot de passe</label>
-        <input type="password" id="password" required>
-      </div>
-      <div class="form-actions">
-        <button type="submit" class="btn-primary" style="width:100%;">Se connecter</button>
-      </div>
-    </form>
-    <p style="margin-top:18px; font-size:14px; text-align:center;">
-      Pas encore de compte ? <a href="/signup.html" style="color:var(--turquoise);">Créer un compte</a>
-    </p>
+
+      <p class="auth-error" id="error-box"></p>
+
+      <form id="login-form" class="clearfix">
+
+        <div class="pill-input-group">
+          <label for="email">login <span class="arrow">▶</span></label>
+          <input type="email" id="email" placeholder="votre email" required>
+        </div>
+
+        <div class="pill-input-group">
+          <label for="password">password <span class="arrow">▶</span></label>
+          <input type="password" id="password" placeholder="••••••••" required>
+
+          <button type="button" id="toggle-password" class="eye-toggle" aria-label="Afficher">
+            <svg id="eye-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+        </div>
+
+        <button type="submit" class="btn-submit">
+          login <span class="arrow">▶</span>
+        </button>
+      </form>
+    </div>
+
   </div>
 </div>
 
 <script>
- const API_BASE = 'https://levaro-devis.onrender.com/api';
+  // Script affichage/masquage mot de passe
+  const togglePassword = document.getElementById('toggle-password');
+  const passwordInput = document.getElementById('password');
+  const eyeIcon = document.getElementById('eye-icon');
+
+  togglePassword.addEventListener('click', () => {
+    const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+    passwordInput.setAttribute('type', type);
+
+    if (type === 'text') {
+      eyeIcon.innerHTML = `<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path><line x1="2" y1="2" x2="22" y2="22"></line>`;
+    } else {
+      eyeIcon.innerHTML = `<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle>`;
+    }
+  });
+
+  // Logique API Laravel (Intacte)
+  const API_BASE = 'https://levaro-devis.onrender.com/api';
   const form = document.getElementById('login-form');
   const errorBox = document.getElementById('error-box');
 
