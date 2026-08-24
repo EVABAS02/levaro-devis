@@ -28,52 +28,60 @@ class PortalController extends Controller
             'declineUrl' => $declineUrl,
         ]);
     }
-public function accept(Request $request, Invitation $invitation)
-{
-    $quote = $invitation->project->quotes()->where('status', 'pending')->latest()->first();
 
-    if (!$quote) {
-        return view('portal.closed', ['message' => 'Ce devis a déjà été traité.']);
+    public function accept(Request $request, Invitation $invitation)
+    {
+        $quote = $invitation->project->quotes()->where('status', 'pending')->latest()->first();
+
+        if (!$quote) {
+            return view('portal.closed', ['message' => 'Ce devis a déjà été traité.']);
+        }
+
+        $quote->update(['status' => 'accepted', 'responded_at' => now()]);
+
+        Log::info('Devis accepté', ['quote_id' => $quote->id, 'project_id' => $invitation->project_id]);
+
+        try {
+            $userId = $invitation->project->user_id;
+            $year = now()->format('Y');
+
+            $attempt = 0;
+            do {
+                $lastNumber = (int) \Illuminate\Support\Str::after(
+                    Invoice::whereHas('quote.project', fn ($q) => $q->where('user_id', $userId))
+                        ->where('reference', 'like', "FAC-{$year}-%")
+                        ->max('reference') ?? "FAC-0000-0000",
+                    "-{$year}-"
+                );
+
+                $reference = 'FAC-' . $year . '-' . str_pad($lastNumber + 1 + $attempt, 4, '0', STR_PAD_LEFT);
+                $attempt++;
+            } while (Invoice::where('reference', $reference)->exists() && $attempt < 20);
+
+            $invoice = $quote->invoice()->create([
+                'reference' => $reference,
+                'amount' => $quote->amount,
+                'currency' => $quote->currency,
+                'status' => 'sent',
+                'sent_at' => now(),
+            ]);
+
+            $html = view('emails.invoice', ['invoice' => $invoice])->render();
+            app(\App\Services\BrevoMailer::class)->send($invitation->project->client->email, 'Votre facture Levaro — ' . $invoice->reference, $html);
+
+        } catch (\Throwable $e) {
+            Log::error('Echec creation/envoi facture', [
+                'quote_id' => $quote->id,
+                'error' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
+            return view('portal.closed', ['message' => 'Le devis a été accepté, mais un problème technique est survenu. Le freelance a été notifié.']);
+        }
+
+        return view('portal.closed', ['message' => 'Merci ! Le devis a été accepté. Votre facture vous a été envoyée par email.']);
     }
-
-    $quote->update(['status' => 'accepted', 'responded_at' => now()]);
-
-    Log::info('Devis accepté', ['quote_id' => $quote->id, 'project_id' => $invitation->project_id]);
-
-    try {
-        $userId = $invitation->project->user_id;
-
-        $lastNumber = (int) \Illuminate\Support\Str::after(
-            Invoice::whereHas('quote.project', fn ($q) => $q->where('user_id', $userId))
-                ->where('reference', 'like', 'FAC-' . now()->format('Y') . '-%')
-                ->max('reference') ?? 'FAC-0000-0000',
-            '-' . now()->format('Y') . '-'
-        );
-
-        $invoice = $quote->invoice()->create([
-            'reference' => 'FAC-' . now()->format('Y') . '-' . str_pad($lastNumber + 1, 4, '0', STR_PAD_LEFT),
-            'amount' => $quote->amount,
-            'currency' => $quote->currency,
-            'status' => 'sent',
-            'sent_at' => now(),
-        ]);
-
-        $html = view('emails.invoice', ['invoice' => $invoice])->render();
-        app(\App\Services\BrevoMailer::class)->send($invitation->project->client->email, 'Votre facture Levaro — ' . $invoice->reference, $html);
-
-    } catch (\Throwable $e) {
-        Log::error('Echec creation/envoi facture', [
-            'quote_id' => $quote->id,
-            'error' => $e->getMessage(),
-            'file' => $e->getFile(),
-            'line' => $e->getLine(),
-        ]);
-
-        return view('portal.closed', ['message' => 'Le devis a été accepté, mais un problème technique est survenu. Le freelance a été notifié.']);
-    }
-
-    return view('portal.closed', ['message' => 'Merci ! Le devis a été accepté. Votre facture vous a été envoyée par email.']);
-}
 
     public function decline(Request $request, Invitation $invitation)
     {
