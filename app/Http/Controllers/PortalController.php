@@ -28,19 +28,19 @@ class PortalController extends Controller
             'declineUrl' => $declineUrl,
         ]);
     }
+public function accept(Request $request, Invitation $invitation)
+{
+    $quote = $invitation->project->quotes()->where('status', 'pending')->latest()->first();
 
-    public function accept(Request $request, Invitation $invitation)
-    {
-        $quote = $invitation->project->quotes()->where('status', 'pending')->latest()->first();
+    if (!$quote) {
+        return view('portal.closed', ['message' => 'Ce devis a déjà été traité.']);
+    }
 
-        if (!$quote) {
-            return view('portal.closed', ['message' => 'Ce devis a déjà été traité.']);
-        }
+    $quote->update(['status' => 'accepted', 'responded_at' => now()]);
 
-        $quote->update(['status' => 'accepted', 'responded_at' => now()]);
+    Log::info('Devis accepté', ['quote_id' => $quote->id, 'project_id' => $invitation->project_id]);
 
-        Log::info('Devis accepté', ['quote_id' => $quote->id, 'project_id' => $invitation->project_id]);
-
+    try {
         $userId = $invitation->project->user_id;
 
         $lastNumber = (int) \Illuminate\Support\Str::after(
@@ -61,8 +61,19 @@ class PortalController extends Controller
         $html = view('emails.invoice', ['invoice' => $invoice])->render();
         app(\App\Services\BrevoMailer::class)->send($invitation->project->client->email, 'Votre facture Levaro — ' . $invoice->reference, $html);
 
-        return view('portal.closed', ['message' => 'Merci ! Le devis a été accepté. Votre facture vous a été envoyée par email.']);
+    } catch (\Throwable $e) {
+        Log::error('Echec creation/envoi facture', [
+            'quote_id' => $quote->id,
+            'error' => $e->getMessage(),
+            'file' => $e->getFile(),
+            'line' => $e->getLine(),
+        ]);
+
+        return view('portal.closed', ['message' => 'Le devis a été accepté, mais un problème technique est survenu. Le freelance a été notifié.']);
     }
+
+    return view('portal.closed', ['message' => 'Merci ! Le devis a été accepté. Votre facture vous a été envoyée par email.']);
+}
 
     public function decline(Request $request, Invitation $invitation)
     {
