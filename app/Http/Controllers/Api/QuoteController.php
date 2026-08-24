@@ -25,7 +25,14 @@ class QuoteController extends Controller
             'currency' => ['nullable', 'string', 'size:3'],
         ]);
 
-        $validated['reference'] = 'DEV-' . now()->format('Y') . '-' . str_pad(Quote::count() + 1, 4, '0', STR_PAD_LEFT);
+        $lastNumber = (int) \Illuminate\Support\Str::after(
+            Quote::whereHas('project', fn ($q) => $q->where('user_id', $request->user()->id))
+                ->where('reference', 'like', 'DEV-' . now()->format('Y') . '-%')
+                ->max('reference') ?? 'DEV-0000-0000',
+            '-' . now()->format('Y') . '-'
+        );
+
+        $validated['reference'] = 'DEV-' . now()->format('Y') . '-' . str_pad($lastNumber + 1, 4, '0', STR_PAD_LEFT);
         $validated['status'] = 'pending';
 
         $quote = $project->quotes()->create($validated);
