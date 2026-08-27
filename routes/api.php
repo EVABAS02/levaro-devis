@@ -24,4 +24,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('projects/{project}/quotes/{quote}', [QuoteController::class, 'update']);
     Route::delete('projects/{project}/quotes/{quote}', [QuoteController::class, 'destroy']);
     Route::post('projects/{project}/invitations', [\App\Http\Controllers\Api\InvitationController::class, 'store']);
+
+    Route::put('user/branding', function (\Illuminate\Http\Request $request) {
+    $validated = $request->validate([
+        'company_name' => ['nullable', 'string', 'max:255'],
+        'logo_url' => ['nullable', 'url', 'max:500'],
+    ]);
+
+    $request->user()->update($validated);
+
+    return response()->json($request->user());
+});
 });

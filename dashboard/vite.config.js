@@ -16,6 +16,7 @@ export default defineConfig({
         signup: resolve(__dirname, 'signup.html'),
         newProject: resolve(__dirname, 'new-project.html'),
         editProject: resolve(__dirname, 'edit-project.html'),
+        settings: resolve(__dirname, 'settings.html'),
       },
     },
   },

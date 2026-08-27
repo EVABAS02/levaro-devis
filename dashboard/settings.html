@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Levaro — Ma marque</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/input.css">
+</head>
+<body>
+
+<script>
+  if (!localStorage.getItem('levaro_token')) {
+    window.location.href = '/login.html';
+  }
+</script>
+
+<div class="wrap">
+  <a href="/index.html" class="back-link">← Retour au tableau de bord</a>
+
+  <div class="form-card">
+    <h1 class="logo" style="margin-bottom: 8px;">Ma marque</h1>
+    <p style="color:#8A8D8B; font-size:14px; margin-bottom:24px;">Ces informations remplacent "Levaro" sur vos factures et votre portail client.</p>
+
+    <form id="branding-form">
+      <div class="form-group">
+        <label for="company-name">Nom de votre entreprise</label>
+        <input type="text" id="company-name" placeholder="Ex : Atelier Kora Design">
+      </div>
+      <div class="form-group">
+        <label for="logo-url">Lien vers votre logo</label>
+        <input type="url" id="logo-url" placeholder="https://...">
+        <p style="font-size:12px; color:#8A8D8B; margin-top:6px;">Collez un lien direct vers une image (PNG ou JPG). Laissez vide pour garder le nom seul.</p>
+      </div>
+
+      <div id="logo-preview" style="display:none; margin-bottom:20px;">
+        <p style="font-size:12px; color:#8A8D8B; margin-bottom:8px;">Aperçu :</p>
+        <img id="logo-preview-img" src="" style="max-height:60px; border-radius:8px;">
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const API_BASE = 'https://levaro-devis.onrender.com/api';
+  const AUTH_TOKEN = localStorage.getItem('levaro_token');
+
+  async function apiCall(path, method = 'GET', body) {
+    const response = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers: {
+        'Authorization': `Bearer ${AUTH_TOKEN}`,
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || `Erreur ${response.status}`);
+    return data;
+  }
+
+  async function loadBranding() {
+    const user = await apiCall('/user');
+    document.getElementById('company-name').value = user.company_name || '';
+    document.getElementById('logo-url').value = user.logo_url || '';
+    if (user.logo_url) {
+      document.getElementById('logo-preview').style.display = 'block';
+      document.getElementById('logo-preview-img').src = user.logo_url;
+    }
+  }
+
+  document.getElementById('logo-url').addEventListener('input', (e) => {
+    const url = e.target.value;
+    if (url) {
+      document.getElementById('logo-preview').style.display = 'block';
+      document.getElementById('logo-preview-img').src = url;
+    } else {
+      document.getElementById('logo-preview').style.display = 'none';
+    }
+  });
+
+  document.getElementById('branding-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      await apiCall('/user/branding', 'PUT', {
+        company_name: document.getElementById('company-name').value || null,
+        logo_url: document.getElementById('logo-url').value || null,
+      });
+      alert('Marque mise à jour.');
+    } catch (error) {
+      alert(`Erreur : ${error.message}`);
+    }
+  });
+
+  loadBranding();
+</script>
+
+</body>
+</html>
