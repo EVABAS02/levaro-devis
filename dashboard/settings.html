@@ -29,10 +29,11 @@
         <label for="company-name">Nom de votre entreprise</label>
         <input type="text" id="company-name" placeholder="Ex : Atelier Kora Design">
       </div>
+
       <div class="form-group">
-        <label for="logo-url">Lien vers votre logo</label>
-        <input type="url" id="logo-url" placeholder="https://...">
-        <p style="font-size:12px; color:#8A8D8B; margin-top:6px;">Collez un lien direct vers une image (PNG ou JPG). Laissez vide pour garder le nom seul.</p>
+        <label for="logo-file">Votre logo</label>
+        <input type="file" id="logo-file" accept="image/png,image/jpeg">
+        <p style="font-size:12px; color:#8A8D8B; margin-top:6px;">PNG ou JPG, 2 Mo maximum.</p>
       </div>
 
       <div id="logo-preview" style="display:none; margin-bottom:20px;">
@@ -41,7 +42,7 @@
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="btn-primary">Enregistrer</button>
+        <button type="submit" class="btn-primary" id="submit-btn">Enregistrer</button>
       </div>
     </form>
   </div>
@@ -51,51 +52,57 @@
   const API_BASE = 'https://levaro-devis.onrender.com/api';
   const AUTH_TOKEN = localStorage.getItem('levaro_token');
 
-  async function apiCall(path, method = 'GET', body) {
-    const response = await fetch(`${API_BASE}${path}`, {
-      method,
-      headers: {
-        'Authorization': `Bearer ${AUTH_TOKEN}`,
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.message || `Erreur ${response.status}`);
-    return data;
-  }
-
   async function loadBranding() {
-    const user = await apiCall('/user');
+    const response = await fetch(`${API_BASE}/user`, {
+      headers: { 'Authorization': `Bearer ${AUTH_TOKEN}`, 'Accept': 'application/json' },
+    });
+    const user = await response.json();
     document.getElementById('company-name').value = user.company_name || '';
-    document.getElementById('logo-url').value = user.logo_url || '';
     if (user.logo_url) {
       document.getElementById('logo-preview').style.display = 'block';
       document.getElementById('logo-preview-img').src = user.logo_url;
     }
   }
 
-  document.getElementById('logo-url').addEventListener('input', (e) => {
-    const url = e.target.value;
-    if (url) {
-      document.getElementById('logo-preview').style.display = 'block';
-      document.getElementById('logo-preview-img').src = url;
-    } else {
-      document.getElementById('logo-preview').style.display = 'none';
+  document.getElementById('logo-file').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        document.getElementById('logo-preview').style.display = 'block';
+        document.getElementById('logo-preview-img').src = event.target.result;
+      };
+      reader.readAsDataURL(file);
     }
   });
 
   document.getElementById('branding-form').addEventListener('submit', async (event) => {
     event.preventDefault();
+    const submitBtn = document.getElementById('submit-btn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Enregistrement...';
+
     try {
-      await apiCall('/user/branding', 'PUT', {
-        company_name: document.getElementById('company-name').value || null,
-        logo_url: document.getElementById('logo-url').value || null,
+      const formData = new FormData();
+      formData.append('company_name', document.getElementById('company-name').value || '');
+      const logoFile = document.getElementById('logo-file').files[0];
+      if (logoFile) formData.append('logo', logoFile);
+
+      const response = await fetch(`${API_BASE}/user/branding`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${AUTH_TOKEN}`, 'Accept': 'application/json' },
+        body: formData,
       });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Erreur serveur');
+
       alert('Marque mise à jour.');
     } catch (error) {
       alert(`Erreur : ${error.message}`);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Enregistrer';
     }
   });
 

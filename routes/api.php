@@ -22,17 +22,24 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('projects/{project}/quotes', [QuoteController::class, 'store']);
     Route::get('projects/{project}/quotes/{quote}', [QuoteController::class, 'show']);
     Route::put('projects/{project}/quotes/{quote}', [QuoteController::class, 'update']);
-    Route::delete('projects/{project}/quotes/{quote}', [QuoteController::class, 'destroy']);
+
     Route::post('projects/{project}/invitations', [\App\Http\Controllers\Api\InvitationController::class, 'store']);
 
-    Route::put('user/branding', function (\Illuminate\Http\Request $request) {
-    $validated = $request->validate([
-        'company_name' => ['nullable', 'string', 'max:255'],
-        'logo_url' => ['nullable', 'url', 'max:500'],
-    ]);
+    Route::post('user/branding', function (\Illuminate\Http\Request $request) {
+        $validated = $request->validate([
+            'company_name' => ['nullable', 'string', 'max:255'],
+            'logo' => ['nullable', 'image', 'max:2048'],
+        ]);
 
-    $request->user()->update($validated);
+        $data = ['company_name' => $validated['company_name'] ?? null];
 
-    return response()->json($request->user());
-});
+        if ($request->hasFile('logo')) {
+            $logoUrl = app(\App\Services\LogoUploader::class)->upload($request->file('logo'), $request->user()->id);
+            $data['logo_url'] = $logoUrl;
+        }
+
+        $request->user()->update($data);
+
+        return response()->json($request->user());
+    });
 });
