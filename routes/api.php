@@ -6,11 +6,9 @@ use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\QuoteController;
 use Illuminate\Support\Facades\Route;
 
-// Routes publiques (pas besoin d'être connecté)
 Route::post('register', [AuthController::class, 'register']);
 Route::post('login', [AuthController::class, 'login']);
 
-// Routes protégées (connexion obligatoire)
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('user', fn (\Illuminate\Http\Request $request) => $request->user());
