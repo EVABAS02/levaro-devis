@@ -9,10 +9,9 @@ class LogoUploader
 {
     public function upload(UploadedFile $file, int $userId): string
     {
-        $cloudName = config('services.cloudinary.cloud_name');
-        $apiKey = config('services.cloudinary.api_key');
-        $apiSecret = config('services.cloudinary.api_secret');
-
+        $cloudName = trim(config('services.cloudinary.cloud_name'));
+        $apiKey = trim(config('services.cloudinary.api_key'));
+        $apiSecret = trim(config('services.cloudinary.api_secret'));
         $timestamp = time();
         $publicId = 'levaro/logos/user-' . $userId;
 
