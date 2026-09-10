@@ -6,6 +6,18 @@ use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\QuoteController;
 use Illuminate\Support\Facades\Route;
 
+
+Route::get('debug-cloudinary', function () {
+    $secret = config('services.cloudinary.api_secret');
+    return response()->json([
+        'cloud_name' => config('services.cloudinary.cloud_name'),
+        'api_key' => config('services.cloudinary.api_key'),
+        'api_secret_length' => strlen($secret ?? ''),
+        'api_secret_start' => substr($secret ?? '', 0, 4),
+        'api_secret_end' => substr($secret ?? '', -4),
+    ]);
+});
+
 Route::post('register', [AuthController::class, 'register']);
 Route::post('login', [AuthController::class, 'login']);
 
