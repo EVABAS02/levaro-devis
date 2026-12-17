@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class BrevoMailer
 {
@@ -21,6 +22,15 @@ class BrevoMailer
             'subject' => $subject,
             'htmlContent' => $htmlContent,
         ]);
+
+        if ($response->failed()) {
+            // Sans ce log, un refus de Brevo (expéditeur non validé, clé invalide) reste invisible.
+            Log::error('Brevo a refusé l\'envoi', [
+                'status' => $response->status(),
+                'body' => $response->body(),
+                'expediteur' => config('mail.from.address'),
+            ]);
+        }
 
         return $response->successful();
     }
