@@ -87,4 +87,24 @@ class CrossUserAccessTest extends TestCase
             ->postJson('/api/projects', ['client_id' => $client->id, 'name' => 'Mon projet'])
             ->assertStatus(201);
     }
+
+    public function test_two_users_can_each_create_a_quote_without_reference_collision()
+    {
+        $userA = User::factory()->create();
+        $userB = User::factory()->create();
+        [, $projectA] = $this->projectWithQuote($userA);
+        $clientB = Client::factory()->create(['user_id' => $userB->id]);
+        $projectB = Project::factory()->create(['user_id' => $userB->id, 'client_id' => $clientB->id]);
+
+        $this->actingAs($userA, 'sanctum')
+            ->postJson("/api/projects/{$projectA->id}/quotes", ['amount' => 50000])
+            ->assertStatus(201);
+
+        $this->actingAs($userB, 'sanctum')
+            ->postJson("/api/projects/{$projectB->id}/quotes", ['amount' => 50000])
+            ->assertStatus(201);
+
+        $references = Quote::pluck('reference');
+        $this->assertCount($references->count(), $references->unique());
+    }
 }
