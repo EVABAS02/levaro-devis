@@ -1,58 +1,103 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Levaro
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Levaro aide les freelances à envoyer un devis à un client, à le faire accepter en ligne, puis à émettre la facture sans ressaisie.
 
-## About Laravel
+Le freelance prépare le devis dans son tableau de bord. Le client reçoit un email avec un lien signé, ouvre une page sans créer de compte, puis accepte ou refuse en indiquant un motif. À l'acceptation, la facture est créée et envoyée par email au client. Au refus, le freelance reçoit le motif.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Architecture
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Dossier | Rôle |
+|---|---|
+| `app/`, `routes/`, `database/` | API Laravel 13 (authentification par jetons Sanctum) |
+| `resources/views/portal/` | Portail client : page du devis, acceptation, refus |
+| `resources/views/emails/` | Emails : invitation, facture, devis refusé |
+| `dashboard/` | Tableau de bord du freelance (pages HTML, Tailwind CSS, Vite), hébergé sur Firebase Hosting |
+| `landing/` | Page de présentation du produit, hébergée sur Firebase Hosting |
+| `tests/` | Tests automatisés (isolation entre utilisateurs, acceptation d'un devis) |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Services externes :
 
-## Learning Laravel
+- Brevo envoie les emails (`app/Services/BrevoMailer.php`).
+- Cloudinary stocke les logos des utilisateurs (`app/Services/LogoUploader.php`).
+- L'API tourne dans un conteneur Docker (`Dockerfile`), avec PostgreSQL en production et SQLite en local.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Installation en local
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Prérequis : PHP 8.3 ou plus (le `Dockerfile` utilise la 8.4), Composer, Node.js.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/EVABAS02/levaro-devis.git
+cd levaro-devis
+composer run setup
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+La commande `composer run setup` installe les dépendances, crée le fichier `.env` à partir de `.env.example`, génère la clé de l'application, exécute les migrations et compile les ressources.
 
-## Contributing
+## Lancement
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+composer run dev
+```
 
-## Code of Conduct
+L'API démarre sur `http://localhost:8000`, avec le traitement des tâches en file et les logs. Pour lancer seulement le serveur : `php artisan serve`. Pour travailler sur le tableau de bord : `cd dashboard && npm run dev` (port 5174).
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Les pages du tableau de bord appellent l'adresse définie dans la constante `API_BASE` en haut du script de chaque page (`dashboard/login.html`, par exemple). Elle pointe vers le serveur de production : remplace-la par `http://localhost:8000/api` pour travailler en local.
 
-## Security Vulnerabilities
+## Variables d'environnement
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Elles se définissent dans `.env` en local et dans les réglages de l'hébergeur en production. Ne les versionne jamais.
 
-## License
+| Variable | Usage |
+|---|---|
+| `APP_KEY` | Clé de chiffrement, générée par `php artisan key:generate` |
+| `APP_URL` | Adresse publique de l'API, utilisée pour les liens signés |
+| `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Base de données (SQLite par défaut en local) |
+| `BREVO_API_KEY` | Envoi des emails |
+| `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Expéditeur des emails |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Envoi des logos |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+En production, mets `APP_ENV=production` et `APP_DEBUG=false`.
+
+## Tests
+
+```bash
+composer test
+```
+
+Les tests vérifient notamment qu'un utilisateur ne peut pas lire ni modifier les projets, les clients ou les devis d'un autre utilisateur, et que l'acceptation d'un devis crée la facture.
+
+## API
+
+Toutes les routes sont sous `/api`. Après `POST /api/register` ou `POST /api/login`, envoie le jeton reçu dans l'en-tête `Authorization: Bearer <jeton>`.
+
+| Route | Rôle |
+|---|---|
+| `POST /register`, `POST /login`, `POST /logout` | Compte et session |
+| `GET /user`, `POST /user/branding` | Profil, nom de l'entreprise et logo |
+| `/clients` | Gestion des clients |
+| `/projects` | Gestion des projets |
+| `/projects/{projet}/quotes` | Devis d'un projet |
+| `POST /projects/{projet}/invitations` | Envoi du devis au client (lien valable 14 jours) |
+
+Le portail client utilise des liens signés : `/portal/{invitation}`, avec les actions `accept` et `decline`.
+
+## Déploiement
+
+API : l'image Docker exécute les migrations au démarrage (`php artisan migrate --force`) puis lance le serveur. Le conteneur écoute sur le port 8000.
+
+Tableau de bord et page de présentation (Firebase Hosting) :
+
+```bash
+npm install            # à la racine : Vite et Tailwind y sont déclarés
+cd dashboard
+npm run build          # génère le dossier dist
+firebase deploy --only hosting:dashboard
+```
+
+Pour que le navigateur accepte les appels vers l'API, l'adresse de chaque front doit figurer dans `allowed_origins` de `config/cors.php`.
+
+## Sécurité
+
+- Chaque projet, client et devis est lié à un utilisateur, et les accès passent par des politiques d'autorisation (`app/Policies/`).
+- Les routes de devis sont limitées au projet demandé (`scopeBindings`), et un projet ne peut être rattaché qu'à un client de son propriétaire.
+- Les secrets ne figurent pas dans le dépôt. Si tu en publies un par erreur, change-le immédiatement chez le fournisseur.

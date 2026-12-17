@@ -16,10 +16,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('projects', ProjectController::class);
     Route::apiResource('clients', ClientController::class);
 
-    Route::get('projects/{project}/quotes', [QuoteController::class, 'index']);
-    Route::post('projects/{project}/quotes', [QuoteController::class, 'store']);
-    Route::get('projects/{project}/quotes/{quote}', [QuoteController::class, 'show']);
-    Route::put('projects/{project}/quotes/{quote}', [QuoteController::class, 'update']);
+    // scopeBindings: {quote} est cherché parmi les devis de {project}, sinon 404.
+    // Sans cela, un devis d'un autre utilisateur passait avec son propre projet.
+    Route::scopeBindings()->group(function () {
+        Route::get('projects/{project}/quotes', [QuoteController::class, 'index']);
+        Route::post('projects/{project}/quotes', [QuoteController::class, 'store']);
+        Route::get('projects/{project}/quotes/{quote}', [QuoteController::class, 'show']);
+        Route::put('projects/{project}/quotes/{quote}', [QuoteController::class, 'update']);
+    });
 
     Route::post('projects/{project}/invitations', [\App\Http\Controllers\Api\InvitationController::class, 'store']);
 

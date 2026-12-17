@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ProjectController extends Controller
 {
@@ -22,7 +23,8 @@ class ProjectController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'client_id' => ['required', 'exists:clients,id'],
+            // Le client doit appartenir à l'utilisateur connecté.
+            'client_id' => ['required', Rule::exists('clients', 'id')->where('user_id', $request->user()->id)],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'currency' => ['nullable', 'string', 'size:3'],
