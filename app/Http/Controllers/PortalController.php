@@ -48,7 +48,7 @@ class PortalController extends Controller
             $attempt = 0;
             do {
                 $lastNumber = (int) \Illuminate\Support\Str::after(
-                    Invoice::whereHas('quote.project', fn ($q) => $q->where('user_id', $userId))
+                    Invoice::whereHas('quote.project', fn($q) => $q->where('user_id', $userId))
                         ->where('reference', 'like', "FAC-{$year}-%")
                         ->max('reference') ?? "FAC-0000-0000",
                     "-{$year}-"
@@ -67,8 +67,13 @@ class PortalController extends Controller
             ]);
 
             $html = view('emails.invoice', ['invoice' => $invoice])->render();
-            app(\App\Services\BrevoMailer::class)->send($invitation->project->client->email, 'Votre facture Levaro — ' . $invoice->reference, $html);
-
+            app(\App\Services\BrevoMailer::class)->send(
+                $invitation->project->client->email,
+                'Votre facture Levaro — ' . $invoice->reference,
+                $html,
+                $invitation->project->user->email,
+                $invitation->project->user->email
+            );
         } catch (\Throwable $e) {
             Log::error('Echec creation/envoi facture', [
                 'quote_id' => $quote->id,

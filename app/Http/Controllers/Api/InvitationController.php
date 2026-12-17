@@ -26,12 +26,18 @@ class InvitationController extends Controller
             'expires_at' => now()->addDays(14),
         ]);
 
-    $html = view('emails.quote-invitation', ['invitation' => $invitation, 'quote' => $quote, 'portalUrl' => (new QuoteInvitationMail($invitation, $quote))->portalUrl])->render();
-$sent = app(\App\Services\BrevoMailer::class)->send($project->client->email, 'Vous avez reçu un devis sur Levaro', $html);
+        $html = view('emails.quote-invitation', ['invitation' => $invitation, 'quote' => $quote, 'portalUrl' => (new QuoteInvitationMail($invitation, $quote))->portalUrl])->render();
+        $sent = app(\App\Services\BrevoMailer::class)->send(
+            $project->client->email,
+            'Vous avez reçu un devis sur Levaro',
+            $html,
+            $request->user()->email,
+            $request->user()->email
+        );
 
-if (!$sent) {
-    return response()->json(['message' => "Invitation créée, mais l'email n'a pas pu être envoyé."], 201);
-}
+        if (!$sent) {
+            return response()->json(['message' => "Invitation créée, mais l'email n'a pas pu être envoyé."], 201);
+        }
 
         return response()->json(['message' => 'Invitation envoyée.'], 201);
     }
