@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\Quote;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class QuoteController extends Controller
 {
@@ -25,17 +27,29 @@ class QuoteController extends Controller
             'currency' => ['nullable', 'string', 'size:3'],
         ]);
 
-        $lastNumber = (int) \Illuminate\Support\Str::after(
-            Quote::whereHas('project', fn ($q) => $q->where('user_id', $request->user()->id))
-                ->where('reference', 'like', 'DEV-' . now()->format('Y') . '-%')
-                ->max('reference') ?? 'DEV-0000-0000',
-            '-' . now()->format('Y') . '-'
-        );
+        $year = now()->format('Y');
 
-        $validated['reference'] = 'DEV-' . now()->format('Y') . '-' . str_pad($lastNumber + 1, 4, '0', STR_PAD_LEFT);
-        $validated['status'] = 'pending';
+        // La colonne reference est unique sur toute la table : la numérotation
+        // doit donc l'être aussi (un compteur par utilisateur créait des doublons).
+        // Le nouvel essai couvre deux créations simultanées.
+        for ($attempt = 0;; $attempt++) {
+            $lastNumber = (int) Str::after(
+                Quote::where('reference', 'like', "DEV-{$year}-%")->max('reference') ?? "DEV-{$year}-0000",
+                "-{$year}-"
+            );
 
-        $quote = $project->quotes()->create($validated);
+            $validated['reference'] = "DEV-{$year}-" . str_pad($lastNumber + 1, 4, '0', STR_PAD_LEFT);
+            $validated['status'] = 'pending';
+
+            try {
+                $quote = $project->quotes()->create($validated);
+                break;
+            } catch (UniqueConstraintViolationException $e) {
+                if ($attempt >= 4) {
+                    throw $e;
+                }
+            }
+        }
 
         return response()->json($quote, 201);
     }
