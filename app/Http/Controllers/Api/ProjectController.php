@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Project;
+use App\Support\InvoiceColors;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -13,7 +14,7 @@ class ProjectController extends Controller
     {
         $projects = $request->user()
             ->projects()
-            ->with(['client', 'quotes' => fn ($q) => $q->latest()])
+            ->with(['client', 'quotes' => fn($q) => $q->latest()])
             ->latest()
             ->get();
 
@@ -29,6 +30,7 @@ class ProjectController extends Controller
             'description' => ['nullable', 'string'],
             'currency' => ['nullable', 'string', 'size:3'],
             'locale' => ['nullable', 'string', 'max:5'],
+            'color' => ['nullable', Rule::in(InvoiceColors::PALETTE)],
         ]);
 
         $project = $request->user()->projects()->create($validated);
@@ -50,6 +52,7 @@ class ProjectController extends Controller
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
+            'color' => ['nullable', Rule::in(InvoiceColors::PALETTE)],
         ]);
 
         $project->update($validated);

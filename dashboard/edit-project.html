@@ -8,6 +8,229 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/src/input.css">
+<style>
+  :root {
+    --accent: #38bdf8;
+    --accent-rgb: 56, 189, 248;
+    --surface: #101c32;
+    --surface-field: #0a1324;
+    --border-subtle: rgba(148, 163, 184, 0.22);
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Manrope', sans-serif;
+    color: var(--text-main);
+    background:
+      radial-gradient(circle at 50% 0%, rgba(var(--accent-rgb), 0.16), transparent 55%),
+      #060b14;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 680px;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.9rem;
+    margin-bottom: 18px;
+    transition: color 0.2s ease;
+  }
+
+  .back-link:hover { color: var(--accent); }
+
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 24px;
+    padding: 32px;
+    box-shadow:
+      0 24px 60px rgba(2, 6, 23, 0.75),
+      0 0 36px rgba(var(--accent-rgb), 0.18);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .card-meta {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 6px;
+  }
+
+  .logo {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 1.65rem;
+    font-weight: 800;
+    margin: 0 0 24px;
+  }
+
+  .form-section-title {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin: 24px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .form-row-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  @media (max-width: 560px) {
+    .form-row-split { grid-template-columns: 1fr; }
+    .form-card { padding: 22px; }
+  }
+
+  label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #e2e8f0;
+  }
+
+  input, textarea, select {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-field);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.95rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  input:disabled, select:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  textarea { min-height: 84px; resize: vertical; }
+
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.22);
+  }
+
+  .no-quote-message {
+    display: none;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin: -4px 0 14px;
+  }
+
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .swatches input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .swatches label {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid transparent;
+    box-shadow: 0 0 0 1px #cbd5e1;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .swatches label:hover { transform: scale(1.12); }
+
+  .swatches input:checked + label {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+
+  .swatches input:focus-visible + label {
+    box-shadow: 0 0 0 3px #ff6d00;
+  }
+
+  .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .btn-primary {
+    padding: 12px 22px;
+    border: none;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #060b14;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.2s ease, background-color 0.2s ease;
+  }
+
+  .btn-primary:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+  .btn-secondary {
+    padding: 12px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+    color: var(--text-main);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.92rem;
+  }
+
+  .status-output {
+    display: block;
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid transparent;
+  }
+
+  .status-output:empty { display: none; }
+  .status-output.info { border-color: rgba(var(--accent-rgb), 0.45); color: #bae6fd; }
+  .status-output.success { border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0; }
+  .status-output.error { border-color: rgba(248, 113, 113, 0.55); color: #fecaca; }
+</style>
 </head>
 <body>
 
@@ -20,8 +243,9 @@
 <div class="wrap">
   <a href="/index.html" class="back-link">← Retour au tableau de bord</a>
 
-  <div class="form-card">
-    <h1 class="logo" style="margin-bottom: 24px;">Modifier le projet</h1>
+  <div class="form-card" id="project-card">
+    <p class="card-meta">Levaro Studio</p>
+    <h1 class="logo">Modifier le projet</h1>
 
     <form id="edit-project-form">
       <p class="form-section-title">Projet</p>
@@ -54,7 +278,7 @@
       <div class="form-row-split">
         <div class="form-group">
           <label for="quote-amount">Montant</label>
-          <input type="number" id="quote-amount">
+          <input type="number" id="quote-amount" min="0" step="any">
         </div>
         <div class="form-group">
           <label for="quote-currency">Devise</label>
@@ -65,25 +289,70 @@
           </select>
         </div>
       </div>
-      <p id="no-quote-message" style="display:none; font-size:13px; font-weight:600; color:var(--text-muted); margin-top:-8px;">Aucun devis pour ce projet — impossible de modifier un montant.</p>
+      <p id="no-quote-message" class="no-quote-message">Aucun devis pour ce projet : impossible de modifier un montant.</p>
+
+      <p class="form-section-title">Couleur de la facture</p>
+      <div class="swatches" role="radiogroup" aria-label="Couleur de la facture">
+        <input type="radio" name="invoice-color" id="color-0" value="#0F5257" checked><label for="color-0" style="background:#0F5257" title="Vert canard"></label>
+        <input type="radio" name="invoice-color" id="color-1" value="#2563EB"><label for="color-1" style="background:#2563EB" title="Bleu"></label>
+        <input type="radio" name="invoice-color" id="color-2" value="#4F46E5"><label for="color-2" style="background:#4F46E5" title="Indigo"></label>
+        <input type="radio" name="invoice-color" id="color-3" value="#7C3AED"><label for="color-3" style="background:#7C3AED" title="Violet"></label>
+        <input type="radio" name="invoice-color" id="color-4" value="#059669"><label for="color-4" style="background:#059669" title="Vert"></label>
+        <input type="radio" name="invoice-color" id="color-5" value="#334155"><label for="color-5" style="background:#334155" title="Ardoise"></label>
+        <input type="radio" name="invoice-color" id="color-6" value="#B45309"><label for="color-6" style="background:#B45309" title="Ambre"></label>
+        <input type="radio" name="invoice-color" id="color-7" value="#BE123C"><label for="color-7" style="background:#BE123C" title="Rose"></label>
+      </div>
 
       <div class="form-actions">
         <button type="submit" class="btn-primary">Enregistrer les modifications</button>
-        <a href="/index.html" class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center;">Annuler</a>
+        <a href="/index.html" class="btn-secondary">Annuler</a>
       </div>
+
+      <output id="form-status" class="status-output" aria-live="polite"></output>
     </form>
   </div>
 </div>
 
 <script>
- const API_BASE = 'https://levaro-devis.onrender.com/api';
+  const API_BASE = 'https://levaro-devis.onrender.com/api';
   const AUTH_TOKEN = localStorage.getItem('levaro_token');
   const params = new URLSearchParams(window.location.search);
   const projectId = params.get('id');
 
+  const form = document.getElementById('edit-project-form');
+  const submitButton = form.querySelector('button[type="submit"]');
+  const statusOutput = document.getElementById('form-status');
+
+  function setStatus(message, type) {
+    statusOutput.textContent = message;
+    statusOutput.className = `status-output ${type}`;
+  }
+
+  function hexToRgb(hex) {
+    const clean = hex.replace('#', '');
+    const value = parseInt(clean, 16);
+    return `${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}`;
+  }
+
+  function applyAccentColor(hex) {
+    const root = document.documentElement;
+    root.style.setProperty('--accent', hex);
+    root.style.setProperty('--accent-rgb', hexToRgb(hex));
+  }
+
+  function selectedColor() {
+    const choice = document.querySelector('input[name="invoice-color"]:checked');
+    return choice ? choice.value : '#0F5257';
+  }
+
+  document.querySelectorAll('input[name="invoice-color"]').forEach((radio) => {
+    radio.addEventListener('change', () => applyAccentColor(radio.value));
+  });
+  applyAccentColor(selectedColor());
+
   if (!projectId) {
     alert('Aucun projet sélectionné.');
-    window.location.href = '/index.html';
+    window.location.assign('/index.html');
   }
 
   let currentQuoteId = null;
@@ -108,16 +377,27 @@
   }
 
   async function loadProject() {
-    try {
-      const project = await apiCall(`/projects/${projectId}`);
+    submitButton.disabled = true;
+    setStatus('Chargement du projet...', 'info');
 
-      document.getElementById('project-name').value = project.name;
+    try {
+      const raw = await apiCall(`/projects/${projectId}`);
+      const project = raw?.data || raw;
+
+      document.getElementById('project-name').value = project.name || '';
       document.getElementById('project-description').value = project.description || '';
 
-      currentClientId = project.client.id;
-      document.getElementById('client-name').value = project.client.name;
-      document.getElementById('client-email').value = project.client.email;
-      document.getElementById('client-phone').value = project.client.phone || '';
+      const savedColor = project.color && document.querySelector(`input[name="invoice-color"][value="${project.color}"]`);
+      if (savedColor) {
+        savedColor.checked = true;
+        applyAccentColor(savedColor.value);
+      }
+
+      const client = project.client || {};
+      currentClientId = client.id;
+      document.getElementById('client-name').value = client.name || '';
+      document.getElementById('client-email').value = client.email || '';
+      document.getElementById('client-phone').value = client.phone || '';
 
       const latestQuote = project.quotes && project.quotes[0];
       if (latestQuote) {
@@ -129,49 +409,56 @@
         document.getElementById('quote-currency').disabled = true;
         document.getElementById('no-quote-message').style.display = 'block';
       }
+
+      setStatus('', '');
+      submitButton.disabled = false;
     } catch (error) {
+      setStatus(`Erreur de chargement : ${error.message}`, 'error');
       alert(`Impossible de charger le projet : ${error.message}`);
-      window.location.href = '/index.html';
+      window.location.assign('/index.html');
     }
   }
-
-  const form = document.getElementById('edit-project-form');
-  const submitButton = form.querySelector('button[type="submit"]');
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     submitButton.disabled = true;
     submitButton.textContent = 'Enregistrement...';
+    setStatus('Mise à jour du client...', 'info');
 
     try {
       await apiCall(`/clients/${currentClientId}`, 'PUT', {
-        name: document.getElementById('client-name').value,
-        email: document.getElementById('client-email').value,
-        phone: document.getElementById('client-phone').value || null,
+        name: document.getElementById('client-name').value.trim(),
+        email: document.getElementById('client-email').value.trim(),
+        phone: document.getElementById('client-phone').value.trim() || null,
       });
 
+      setStatus('Mise à jour du projet...', 'info');
       await apiCall(`/projects/${projectId}`, 'PUT', {
-        name: document.getElementById('project-name').value,
-        description: document.getElementById('project-description').value || null,
+        name: document.getElementById('project-name').value.trim(),
+        description: document.getElementById('project-description').value.trim() || null,
+        color: selectedColor(),
       });
 
       if (currentQuoteId) {
+        setStatus('Mise à jour du devis...', 'info');
         await apiCall(`/projects/${projectId}/quotes/${currentQuoteId}`, 'PUT', {
           amount: parseFloat(document.getElementById('quote-amount').value),
           currency: document.getElementById('quote-currency').value,
         });
       }
 
-      window.location.href = '/index.html';
-
+      setStatus('Modifications enregistrées. Redirection...', 'success');
+      window.location.assign('/index.html');
     } catch (error) {
-      alert(`Erreur lors de la modification : ${error.message}`);
+      setStatus(`Erreur : ${error.message}`, 'error');
       submitButton.disabled = false;
       submitButton.textContent = 'Enregistrer les modifications';
     }
   });
 
-  loadProject();
+  if (projectId) {
+    loadProject();
+  }
 </script>
 
 </body>
