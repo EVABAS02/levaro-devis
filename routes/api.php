@@ -6,12 +6,12 @@ use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\QuoteController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('register', [AuthController::class, 'register']);
-Route::post('login', [AuthController::class, 'login']);
+Route::post('register', [AuthController::class, 'register'])->middleware('throttle:register');
+Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
-    Route::get('user', fn (\Illuminate\Http\Request $request) => $request->user());
+    Route::get('user', fn(\Illuminate\Http\Request $request) => $request->user());
 
     Route::apiResource('projects', ProjectController::class);
     Route::apiResource('clients', ClientController::class);
