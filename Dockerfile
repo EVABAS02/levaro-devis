@@ -12,6 +12,10 @@ COPY . .
 
 RUN composer install --no-dev --optimize-autoloader --no-scripts --no-interaction
 
+# Le serveur intégré de PHP ne traite qu'une requête à la fois par défaut :
+# quatre processus évitent qu'un envoi d'email lent bloque tout le tableau de bord.
+ENV PHP_CLI_SERVER_WORKERS=4
+
 EXPOSE 8000
 
 CMD php artisan package:discover --ansi && php artisan config:cache && php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=8000
