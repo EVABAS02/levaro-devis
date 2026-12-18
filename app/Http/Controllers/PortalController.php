@@ -16,8 +16,6 @@ class PortalController extends Controller
     {
         $quote = $invitation->project->quotes()->where('status', 'pending')->latest()->first();
 
-        $invitation->update(['accepted_at' => $invitation->accepted_at ?? now()]);
-
         $acceptUrl = URL::temporarySignedRoute('portal.accept', $invitation->expires_at, ['invitation' => $invitation->id]);
         $declineUrl = URL::temporarySignedRoute('portal.decline', $invitation->expires_at, ['invitation' => $invitation->id]);
 
@@ -38,6 +36,7 @@ class PortalController extends Controller
         }
 
         $quote->update(['status' => 'accepted', 'responded_at' => now()]);
+        $invitation->update(['accepted_at' => now()]);
 
         Log::info('Devis accepté', ['quote_id' => $quote->id, 'project_id' => $invitation->project_id]);
 
@@ -114,3 +113,4 @@ class PortalController extends Controller
         return view('portal.closed', ['message' => 'Votre réponse a bien été transmise.']);
     }
 }
+
