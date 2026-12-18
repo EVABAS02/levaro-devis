@@ -11,7 +11,7 @@ class Project extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['user_id', 'client_id', 'name', 'description', 'currency', 'locale'];
+    protected $fillable = ['user_id', 'client_id', 'name', 'description', 'currency', 'locale', 'color'];
 
     public function user(): BelongsTo
     {

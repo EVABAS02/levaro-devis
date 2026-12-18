@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
 
+@php $colors = \App\Support\InvoiceColors::shades($invoice->quote->project->color); @endphp
+
 <body style="margin:0; padding:0; background:#F5F0E6; font-family: 'Helvetica Neue', Arial, sans-serif;">
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0E6; padding:32px 16px;">
@@ -16,7 +18,7 @@
                     style="max-width:560px; background:#FFFFFF; border-radius:16px; overflow:hidden;">
                     <!-- En-tête -->
                     <tr>
-                        <td style="background:#0F5257; padding:28px 36px;">
+                        <td style="background:{{ $colors['main'] }}; padding:28px 36px;">
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                                 <tr>
                                     <td>
@@ -29,7 +31,7 @@
                                         @endif
                                     </td>
                                     <td align="right"
-                                        style="font-size:12px; color:#B7D9D6; text-transform:uppercase; letter-spacing:0.05em;">
+                                        style="font-size:12px; color:{{ $colors['label'] }}; text-transform:uppercase; letter-spacing:0.05em;">
                                         Facture</td>
                                 </tr>
                             </table>
@@ -118,12 +120,13 @@
                     <tr>
                         <td style="padding:20px 36px 0;">
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-                                style="background:#E1F0EF; border-radius:12px;">
+                                style="background:{{ $colors['tint'] }}; border-radius:12px;">
                                 <tr>
-                                    <td style="padding:18px 20px; font-size:14px; color:#0F5257; font-weight:bold;">
+                                    <td
+                                        style="padding:18px 20px; font-size:14px; color:{{ $colors['main'] }}; font-weight:bold;">
                                         Total à payer</td>
                                     <td align="right"
-                                        style="padding:18px 20px; font-size:24px; color:#0F5257; font-weight:bold;">
+                                        style="padding:18px 20px; font-size:24px; color:{{ $colors['main'] }}; font-weight:bold;">
                                         {{ number_format($invoice->amount, 0, ',', ' ') }} {{ $invoice->currency }}
                                     </td>
                                 </tr>
