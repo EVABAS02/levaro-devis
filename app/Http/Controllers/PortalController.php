@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\QuoteDeclinedMail;
 use App\Models\Invitation;
 use App\Models\Invoice;
+use App\Services\InvoiceSender;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -25,6 +26,12 @@ class PortalController extends Controller
             'acceptUrl' => $acceptUrl,
             'declineUrl' => $declineUrl,
         ]);
+    }
+
+    /** Page de la facture, ouverte depuis le lien signé de l'email. */
+    public function invoice(Request $request, Invoice $invoice)
+    {
+        return view('emails.invoice', ['invoice' => $invoice, 'asPage' => true]);
     }
 
     public function accept(Request $request, Invitation $invitation)
@@ -65,14 +72,7 @@ class PortalController extends Controller
                 'sent_at' => now(),
             ]);
 
-            $html = view('emails.invoice', ['invoice' => $invoice])->render();
-            app(\App\Services\BrevoMailer::class)->send(
-                $invitation->project->client->email,
-                'Votre facture Levaro — ' . $invoice->reference,
-                $html,
-                $invitation->project->user->email,
-                $invitation->project->user->email
-            );
+            app(InvoiceSender::class)->send($invoice);
         } catch (\Throwable $e) {
             Log::error('Echec creation/envoi facture', [
                 'quote_id' => $quote->id,
@@ -113,4 +113,3 @@ class PortalController extends Controller
         return view('portal.closed', ['message' => 'Votre réponse a bien été transmise.']);
     }
 }
-

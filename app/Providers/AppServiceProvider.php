@@ -40,6 +40,12 @@ class AppServiceProvider extends ServiceProvider
             Limit::perDay(60)->by('user:' . $request->user()?->id),
         ]);
 
+        // Un renvoi de facture part vers un tiers : même logique que les invitations.
+        RateLimiter::for('invoice-resend', fn(Request $request) => [
+            Limit::perHour(10)->by('user:' . $request->user()?->id),
+            Limit::perDay(30)->by('user:' . $request->user()?->id),
+        ]);
+
         RateLimiter::for('register', fn(Request $request) => Limit::perHour(10)->by($request->ip()));
     }
 }

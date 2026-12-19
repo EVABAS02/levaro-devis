@@ -77,9 +77,12 @@ Toutes les routes sont sous `/api`. Après `POST /api/register` ou `POST /api/lo
 | `/clients` | Gestion des clients |
 | `/projects` | Gestion des projets |
 | `/projects/{projet}/quotes` | Devis d'un projet |
+| `POST /projects/{projet}/quotes/{devis}/invoice/resend` | Renvoi de la facture au client (10 par heure) |
 | `POST /projects/{projet}/invitations` | Envoi du devis au client (lien valable 14 jours) |
 
-Le portail client utilise des liens signés : `/portal/{invitation}`, avec les actions `accept` et `decline`.
+Un devis peut être un simple montant (`amount`) ou un devis détaillé : `items` (description, quantité, unité, prix unitaire), `discount_type` (`percent` ou `fixed`) avec `discount_value`, et `tax_rate` (0 ou 18). Dans ce cas le serveur calcule le sous-total, la remise, la TVA (appliquée après la remise) et le total, et ignore tout montant envoyé. Un devis accepté ou refusé ne peut plus être modifié.
+
+Le portail client utilise des liens signés : `/portal/{invitation}`, avec les actions `accept` et `decline`. La facture a aussi une page en ligne, `/facture/{facture}`, ouverte par un lien signé valable 90 jours (chaque renvoi en génère un nouveau), avec un bouton d'impression ou d'enregistrement en PDF.
 
 ## Déploiement
 

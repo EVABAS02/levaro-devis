@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ClientController;
+use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\QuoteController;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +24,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('projects/{project}/quotes', [QuoteController::class, 'store']);
         Route::get('projects/{project}/quotes/{quote}', [QuoteController::class, 'show']);
         Route::put('projects/{project}/quotes/{quote}', [QuoteController::class, 'update']);
+        Route::post('projects/{project}/quotes/{quote}/invoice/resend', [InvoiceController::class, 'resend'])
+            ->middleware('throttle:invoice-resend');
     });
 
     Route::post('projects/{project}/invitations', [\App\Http\Controllers\Api\InvitationController::class, 'store'])
