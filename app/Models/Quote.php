@@ -12,8 +12,15 @@ class Quote extends Model
     use HasFactory;
 
     protected $fillable = [
-        'project_id', 'reference', 'amount', 'currency',
-        'status', 'decline_reason', 'pdf_path', 'responded_at',
+        'project_id',
+        'reference',
+        'type',
+        'amount',
+        'currency',
+        'status',
+        'decline_reason',
+        'pdf_path',
+        'responded_at',
     ];
 
     protected $casts = [

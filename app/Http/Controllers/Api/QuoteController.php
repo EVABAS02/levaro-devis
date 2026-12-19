@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\Quote;
+use App\Support\QuoteTypes;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class QuoteController extends Controller
 {
@@ -25,6 +27,7 @@ class QuoteController extends Controller
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:0'],
             'currency' => ['nullable', 'string', 'size:3'],
+            'type' => ['nullable', Rule::in(QuoteTypes::keys())],
         ]);
 
         $year = now()->format('Y');
@@ -68,6 +71,7 @@ class QuoteController extends Controller
         $validated = $request->validate([
             'amount' => ['sometimes', 'numeric', 'min:0'],
             'currency' => ['nullable', 'string', 'size:3'],
+            'type' => ['nullable', Rule::in(QuoteTypes::keys())],
         ]);
 
         $quote->update($validated);

@@ -68,6 +68,11 @@
         'Accept': 'application/json',
       },
     });
+    if (response.status === 401) {
+      localStorage.removeItem('levaro_token');
+      window.location.href = '/login.html';
+      throw new Error('Session expirée, reconnectez-vous.');
+    }
     if (response.status === 204) return null;
 
     const data = await response.json().catch(() => ({}));
