@@ -25,7 +25,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('projects/{project}/quotes/{quote}', [QuoteController::class, 'update']);
     });
 
-    Route::post('projects/{project}/invitations', [\App\Http\Controllers\Api\InvitationController::class, 'store']);
+    Route::post('projects/{project}/invitations', [\App\Http\Controllers\Api\InvitationController::class, 'store'])
+        ->middleware('throttle:invitations');
 
     Route::post('user/branding', function (\Illuminate\Http\Request $request) {
         $validated = $request->validate([

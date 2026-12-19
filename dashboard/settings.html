@@ -56,6 +56,11 @@
     const response = await fetch(`${API_BASE}/user`, {
       headers: { 'Authorization': `Bearer ${AUTH_TOKEN}`, 'Accept': 'application/json' },
     });
+    if (response.status === 401) {
+      localStorage.removeItem('levaro_token');
+      window.location.href = '/login.html';
+      return;
+    }
     const user = await response.json();
     document.getElementById('company-name').value = user.company_name || '';
     if (user.logo_url) {

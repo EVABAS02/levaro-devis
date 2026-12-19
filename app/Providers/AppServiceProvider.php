@@ -33,6 +33,13 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(30)->by($request->ip()),
         ]);
 
+        // Chaque invitation envoie un vrai email depuis le compte Brevo de Levaro :
+        // on plafonne par utilisateur pour que le service ne serve pas à envoyer du spam.
+        RateLimiter::for('invitations', fn(Request $request) => [
+            Limit::perHour(20)->by('user:' . $request->user()?->id),
+            Limit::perDay(60)->by('user:' . $request->user()?->id),
+        ]);
+
         RateLimiter::for('register', fn(Request $request) => Limit::perHour(10)->by($request->ip()));
     }
 }

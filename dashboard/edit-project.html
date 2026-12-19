@@ -275,6 +275,26 @@
       </div>
 
       <p class="form-section-title">Devis</p>
+      <div class="form-group">
+        <label for="quote-type">Type de devis</label>
+        <select id="quote-type">
+            <option value="commercial">Devis commercial</option>
+            <option value="prestation_services">Devis de prestation de services</option>
+            <option value="travaux">Devis de travaux</option>
+            <option value="informatique">Devis informatique</option>
+            <option value="maintenance">Devis de maintenance</option>
+            <option value="fournitures">Devis de fournitures</option>
+            <option value="transport">Devis de transport</option>
+            <option value="evenementiel">Devis événementiel</option>
+            <option value="consulting">Devis de consulting</option>
+            <option value="formation">Devis de formation</option>
+            <option value="location">Devis de location</option>
+            <option value="communication">Devis de communication</option>
+            <option value="restauration">Devis de restauration</option>
+            <option value="industriel">Devis industriel</option>
+            <option value="multi_prestations">Devis multi-prestations</option>
+        </select>
+      </div>
       <div class="form-row-split">
         <div class="form-group">
           <label for="quote-amount">Montant</label>
@@ -368,6 +388,11 @@
       },
       body: body ? JSON.stringify(body) : undefined,
     });
+    if (response.status === 401) {
+      localStorage.removeItem('levaro_token');
+      window.location.href = '/login.html';
+      throw new Error('Session expirée, reconnectez-vous.');
+    }
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       throw new Error(errorData.message || `Erreur ${response.status}`);
@@ -404,9 +429,11 @@
         currentQuoteId = latestQuote.id;
         document.getElementById('quote-amount').value = latestQuote.amount;
         document.getElementById('quote-currency').value = latestQuote.currency;
+        if (latestQuote.type) document.getElementById('quote-type').value = latestQuote.type;
       } else {
         document.getElementById('quote-amount').disabled = true;
         document.getElementById('quote-currency').disabled = true;
+        document.getElementById('quote-type').disabled = true;
         document.getElementById('no-quote-message').style.display = 'block';
       }
 
@@ -444,6 +471,7 @@
         await apiCall(`/projects/${projectId}/quotes/${currentQuoteId}`, 'PUT', {
           amount: parseFloat(document.getElementById('quote-amount').value),
           currency: document.getElementById('quote-currency').value,
+          type: document.getElementById('quote-type').value,
         });
       }
 
