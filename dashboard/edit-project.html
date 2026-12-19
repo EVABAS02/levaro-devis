@@ -295,20 +295,15 @@
             <option value="multi_prestations">Devis multi-prestations</option>
         </select>
       </div>
-      <div class="form-row-split">
-        <div class="form-group">
-          <label for="quote-amount">Montant</label>
-          <input type="number" id="quote-amount" min="0" step="any">
-        </div>
-        <div class="form-group">
-          <label for="quote-currency">Devise</label>
-          <select id="quote-currency">
-            <option value="XOF">FCFA (XOF)</option>
-            <option value="EUR">Euro (EUR)</option>
-            <option value="USD">Dollar (USD)</option>
-          </select>
-        </div>
+      <div class="form-group">
+        <label for="quote-currency">Devise</label>
+        <select id="quote-currency">
+          <option value="XOF">FCFA (XOF)</option>
+          <option value="EUR">Euro (EUR)</option>
+          <option value="USD">Dollar (USD)</option>
+        </select>
       </div>
+      <div id="quote-lines"></div>
       <p id="no-quote-message" class="no-quote-message">Aucun devis pour ce projet : impossible de modifier un montant.</p>
 
       <p class="form-section-title">Couleur de la facture</p>
@@ -333,6 +328,7 @@
   </div>
 </div>
 
+<script src="/quote-lines.js"></script>
 <script>
   const API_BASE = 'https://levaro-devis.onrender.com/api';
   const AUTH_TOKEN = localStorage.getItem('levaro_token');
@@ -376,6 +372,11 @@
   }
 
   let currentQuoteId = null;
+  let quoteEditable = false;
+  const quoteLines = QuoteLines.init(document.getElementById('quote-lines'), {
+    getCurrency: () => document.getElementById('quote-currency').value,
+  });
+  document.getElementById('quote-currency').addEventListener('change', () => quoteLines.refresh());
   let currentClientId = null;
 
   async function apiCall(path, method = 'GET', body) {
@@ -427,11 +428,22 @@
       const latestQuote = project.quotes && project.quotes[0];
       if (latestQuote) {
         currentQuoteId = latestQuote.id;
-        document.getElementById('quote-amount').value = latestQuote.amount;
         document.getElementById('quote-currency').value = latestQuote.currency;
         if (latestQuote.type) document.getElementById('quote-type').value = latestQuote.type;
+        quoteLines.setQuote(latestQuote, project.name);
+
+        // Un devis accepté ou refusé est figé côté serveur : la facture en découle.
+        quoteEditable = latestQuote.status === 'pending';
+        if (!quoteEditable) {
+          quoteLines.setDisabled(true);
+          document.getElementById('quote-currency').disabled = true;
+          document.getElementById('quote-type').disabled = true;
+          const message = document.getElementById('no-quote-message');
+          message.textContent = 'Ce devis a déjà été traité (accepté ou refusé) : il ne peut plus être modifié.';
+          message.style.display = 'block';
+        }
       } else {
-        document.getElementById('quote-amount').disabled = true;
+        quoteLines.setDisabled(true);
         document.getElementById('quote-currency').disabled = true;
         document.getElementById('quote-type').disabled = true;
         document.getElementById('no-quote-message').style.display = 'block';
@@ -448,6 +460,17 @@
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    // Vérifier les lignes avant de modifier quoi que ce soit.
+    let quotePayload = null;
+    if (currentQuoteId && quoteEditable) {
+      try {
+        quotePayload = quoteLines.getPayload();
+      } catch (error) {
+        setStatus(`Erreur : ${error.message}`, 'error');
+        return;
+      }
+    }
+
     submitButton.disabled = true;
     submitButton.textContent = 'Enregistrement...';
     setStatus('Mise à jour du client...', 'info');
@@ -466,10 +489,10 @@
         color: selectedColor(),
       });
 
-      if (currentQuoteId) {
+      if (quotePayload) {
         setStatus('Mise à jour du devis...', 'info');
         await apiCall(`/projects/${projectId}/quotes/${currentQuoteId}`, 'PUT', {
-          amount: parseFloat(document.getElementById('quote-amount').value),
+          ...quotePayload,
           currency: document.getElementById('quote-currency').value,
           type: document.getElementById('quote-type').value,
         });

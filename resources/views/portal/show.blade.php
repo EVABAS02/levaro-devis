@@ -23,7 +23,7 @@
             background: white;
             border-radius: 18px;
             padding: 36px;
-            max-width: 440px;
+            max-width: 560px;
             width: 100%;
         }
 
@@ -96,6 +96,17 @@
     <div class="card">
         <p class="label">{{ \App\Support\QuoteTypes::label($quote?->type) }} · {{ $invitation->project->name }}</p>
         <h1>{{ $invitation->project->user->name }} vous a envoyé un devis</h1>
+        @php $quote->loadMissing('items'); @endphp
+        @if ($quote->items->isNotEmpty())
+            <div style="margin-top:20px;">
+                @include('partials.quote-lines', [
+                    'quote' => $quote,
+                    'colors' => \App\Support\InvoiceColors::shades($invitation->project->color),
+                    'fallbackLabel' => $invitation->project->name,
+                ])
+            </div>
+            <p class="label" style="margin-top:20px;">Total à payer</p>
+        @endif
         <p class="amount">{{ number_format($quote->amount, 0, ',', ' ') }} {{ $quote->currency }}</p>
 
         @if ($quote->status === 'pending')
