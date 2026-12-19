@@ -1,40 +1,29 @@
 <?php
 
-namespace App\Services;
+namespace App\Http\Controllers\Api;
 
-use App\Models\Invoice;
-use Illuminate\Support\Facades\URL;
+use App\Http\Controllers\Controller;
+use App\Models\Project;
+use App\Models\Quote;
+use App\Services\InvoiceSender;
+use Illuminate\Http\Request;
 
-class InvoiceSender
+class InvoiceController extends Controller
 {
-    // Durée de validité du lien « voir la facture en ligne ». Un lien signé ne peut pas être
-    // révoqué : on le limite dans le temps, et chaque renvoi en génère un nouveau.
-    public const LINK_DAYS = 90;
-
-    public function __construct(private BrevoMailer $mailer) {}
-
-    public function onlineUrl(Invoice $invoice): string
+    public function resend(Request $request, Project $project, Quote $quote, InvoiceSender $sender)
     {
-        return URL::temporarySignedRoute('invoice.show', now()->addDays(self::LINK_DAYS), ['invoice' => $invoice->id]);
-    }
+        $this->authorize('update', $project);
 
-    /** Envoie la facture au client, avec réponse et copie vers l'émetteur. */
-    public function send(Invoice $invoice): bool
-    {
-        $project = $invoice->quote->project;
-        $owner = $project->user;
+        $invoice = $quote->invoice;
 
-        $html = view('emails.invoice', [
-            'invoice' => $invoice,
-            'onlineUrl' => $this->onlineUrl($invoice),
-        ])->render();
+        if (!$invoice) {
+            return response()->json(['message' => "Ce devis n'a pas encore de facture."], 404);
+        }
 
-        return $this->mailer->send(
-            $project->client->email,
-            'Votre facture Levaro — ' . $invoice->reference,
-            $html,
-            $owner->email,
-            $owner->email
-        );
+        if (!$sender->send($invoice)) {
+            return response()->json(['message' => "La facture n'a pas pu être envoyée. Réessayez dans un instant."], 502);
+        }
+
+        return response()->json(['message' => 'Facture renvoyée à ' . $project->client->email . '.']);
     }
 }
