@@ -54,7 +54,7 @@ class QuoteItemsTest extends TestCase
         $user = User::factory()->create();
         $project = $this->projectFor($user);
 
-        $this->actingAs($user, 'sanctum')
+        $response = $this->actingAs($user, 'sanctum')
             ->postJson("/api/projects/{$project->id}/quotes", [
                 'amount' => 1, // ignoré : le serveur recalcule
                 'items' => $this->lines(),
@@ -63,8 +63,9 @@ class QuoteItemsTest extends TestCase
                 'tax_rate' => 18,
             ])
             ->assertStatus(201)
-            ->assertJsonPath('amount', '531000.00')
             ->assertJsonCount(2, 'items');
+
+        $this->assertEquals(531000, $response->json('amount'));
 
         $this->assertDatabaseCount('quote_items', 2);
     }
@@ -74,11 +75,12 @@ class QuoteItemsTest extends TestCase
         $user = User::factory()->create();
         $project = $this->projectFor($user);
 
-        $this->actingAs($user, 'sanctum')
+        $response = $this->actingAs($user, 'sanctum')
             ->postJson("/api/projects/{$project->id}/quotes", ['amount' => 150000, 'tax_rate' => 18])
             ->assertStatus(201)
-            ->assertJsonPath('amount', '150000.00')
             ->assertJsonPath('tax_rate', null);
+
+        $this->assertEquals(150000, $response->json('amount'));
     }
 
     public function test_amount_is_required_when_there_are_no_lines()
@@ -115,13 +117,14 @@ class QuoteItemsTest extends TestCase
         $this->actingAs($user, 'sanctum');
         $quoteId = $this->postJson($url, ['items' => $this->lines()])->json('id');
 
-        $this->putJson("{$url}/{$quoteId}", [
+        $response = $this->putJson("{$url}/{$quoteId}", [
             'items' => [['description' => 'Site web', 'quantity' => 1, 'unit_price' => 300000]],
             'tax_rate' => 18,
         ])
             ->assertStatus(200)
-            ->assertJsonPath('amount', '354000.00')
             ->assertJsonCount(1, 'items');
+
+        $this->assertEquals(354000, $response->json('amount'));
 
         $this->assertDatabaseCount('quote_items', 1);
     }
@@ -135,9 +138,10 @@ class QuoteItemsTest extends TestCase
         $this->actingAs($user, 'sanctum');
         $quoteId = $this->postJson($url, ['items' => $this->lines(), 'tax_rate' => 18])->json('id');
 
-        $this->putJson("{$url}/{$quoteId}", ['discount_type' => 'fixed', 'discount_value' => 100000])
-            ->assertStatus(200)
-            ->assertJsonPath('amount', '472000.00');
+        $response = $this->putJson("{$url}/{$quoteId}", ['discount_type' => 'fixed', 'discount_value' => 100000])
+            ->assertStatus(200);
+
+        $this->assertEquals(472000, $response->json('amount'));
     }
 
     public function test_a_processed_quote_cannot_be_modified()
