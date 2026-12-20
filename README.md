@@ -86,6 +86,8 @@ Conditions du devis, toutes facultatives : `valid_days` (30 par défaut), `deliv
 
 Identité de l'émetteur : `POST /api/user/branding` accepte `company_name`, `logo`, `legal_form`, `address`, `phone`, `tax_id` (IFU), `registration_number` (RCCM) et `payment_details`. Ces informations figurent sur le devis du client et sur la facture. Un champ absent de la requête n'est pas modifié.
 
+Moyens de paiement : `payment_methods` (liste fermée, voir `App\Support\PaymentMethods`) indique ce que le freelance accepte. Si la liste n'est pas vide, le client doit en choisir un à l'acceptation ; le choix est enregistré dans `chosen_payment_method` et repris sur la facture.
+
 Le client confirme l'acceptation en saisissant son nom (« Bon pour accord »), enregistré dans `accepted_by_name`. Ce nom constitue une trace, pas une signature électronique au sens légal. Les mentions obligatoires d'un devis varient selon le pays, à faire valider par un comptable.
 
 Le portail client utilise des liens signés : `/portal/{invitation}`, avec les actions `accept` et `decline`. La facture a aussi une page en ligne, `/facture/{facture}`, ouverte par un lien signé valable 90 jours (chaque renvoi en génère un nouveau), avec un bouton d'impression ou d'enregistrement en PDF.

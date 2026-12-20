@@ -28,6 +28,8 @@ class Quote extends Model
         'delivery_delay',
         'deposit_percent',
         'payment_terms',
+        'payment_methods',
+        'chosen_payment_method',
         'terms',
         'accepted_by_name',
         'status',
@@ -38,6 +40,7 @@ class Quote extends Model
 
     protected $casts = [
         'responded_at' => 'datetime',
+        'payment_methods' => 'array',
     ];
 
     public function project(): BelongsTo

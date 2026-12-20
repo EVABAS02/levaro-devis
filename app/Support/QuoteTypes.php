@@ -21,6 +21,21 @@ class QuoteTypes
         'restauration' => 'Devis de restauration',
         'industriel' => 'Devis industriel',
         'multi_prestations' => 'Devis multi-prestations',
+        'developpement_web' => 'Devis de développement web',
+        'design' => 'Devis de design et graphisme',
+        'photo_video' => 'Devis photo et vidéo',
+        'marketing' => 'Devis de marketing digital',
+        'architecture' => "Devis d'architecture",
+        'plomberie_electricite' => 'Devis de plomberie et électricité',
+        'renovation' => 'Devis de rénovation et peinture',
+        'nettoyage' => 'Devis de nettoyage',
+        'securite' => 'Devis de sécurité et gardiennage',
+        'agricole' => 'Devis agricole',
+        'traduction' => 'Devis de traduction',
+        'juridique_comptable' => 'Devis juridique et comptable',
+        'impression' => "Devis d'impression",
+        'import_export' => "Devis d'import-export",
+        'equipement' => "Devis d'équipement et de matériel",
     ];
 
     public static function keys(): array

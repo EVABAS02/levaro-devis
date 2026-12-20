@@ -141,16 +141,22 @@
                         </td>
                     </tr>
 
-                    @if (trim((string) $invoice->quote->project->user->payment_details) !== '')
+                    @if (trim((string) $invoice->quote->project->user->payment_details) !== '' || $invoice->quote->chosen_payment_method)
                         <!-- Règlement -->
                         <tr>
                             <td style="padding:20px 36px 0;">
                                 <p
                                     style="margin:0 0 4px; font-size:12px; color:#8A8D8B; text-transform:uppercase; letter-spacing:0.04em;">
                                     Règlement</p>
-                                <p
-                                    style="margin:0; font-size:13px; color:#4A4D4B; line-height:1.6; white-space:pre-line;">
-                                    {{ $invoice->quote->project->user->payment_details }}</p>
+                                @if ($invoice->quote->chosen_payment_method)
+                                    <p style="margin:0 0 6px; font-size:13px; color:#4A4D4B; line-height:1.6;">
+                                        Moyen de paiement choisi : {{ $invoice->quote->chosen_payment_method }}</p>
+                                @endif
+                                @if (trim((string) $invoice->quote->project->user->payment_details) !== '')
+                                    <p
+                                        style="margin:0; font-size:13px; color:#4A4D4B; line-height:1.6; white-space:pre-line;">
+                                        {{ $invoice->quote->project->user->payment_details }}</p>
+                                @endif
                             </td>
                         </tr>
                     @endif

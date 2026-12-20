@@ -128,6 +128,20 @@
                     <p style="font-size:12px; color:#8A8D8B; margin:0 0 10px;">En acceptant, vous confirmez votre accord
                         sur ce devis.
                         Votre nom et la date sont enregistrés.</p>
+                    @if (!empty($quote->payment_methods))
+                        <p class="label" style="margin:0 0 6px;">Votre moyen de paiement</p>
+                        <div style="margin-bottom:12px;">
+                            @foreach ($quote->payment_methods as $method)
+                                <label style="display:block; margin-bottom:6px; font-size:14px;">
+                                    <input type="radio" name="payment_method" value="{{ $method }}" required
+                                        @checked(old('payment_method') === $method)> {{ $method }}
+                                </label>
+                            @endforeach
+                        </div>
+                        @error('payment_method')
+                            <p style="color:#B3261E; font-size:13px; margin:0 0 10px;">{{ $message }}</p>
+                        @enderror
+                    @endif
                     @error('accepted_by_name')
                         <p style="color:#B3261E; font-size:13px; margin:0 0 10px;">{{ $message }}</p>
                     @enderror
