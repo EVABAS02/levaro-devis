@@ -50,10 +50,23 @@ class PortalController extends Controller
             return view('portal.closed', ['message' => 'Ce devis a déjà été traité.']);
         }
 
+        // Si le freelance propose des moyens de paiement, le client en choisit un parmi eux.
+        $offered = $quote->payment_methods ?? [];
+        $chosenMethod = null;
+        if (!empty($offered)) {
+            $chosenMethod = $request->input('payment_method');
+            if (!in_array($chosenMethod, $offered, true)) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['payment_method' => 'Choisissez votre moyen de paiement pour accepter le devis.']);
+            }
+        }
+
         $quote->update([
             'status' => 'accepted',
             'responded_at' => now(),
             'accepted_by_name' => trim($validated['accepted_by_name']),
+            'chosen_payment_method' => $chosenMethod,
         ]);
         $invitation->update(['accepted_at' => now()]);
 

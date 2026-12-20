@@ -59,6 +59,6 @@ class QuoteTypeTest extends TestCase
     {
         $this->assertSame('Devis informatique', QuoteTypes::label('informatique'));
         $this->assertSame('Devis', QuoteTypes::label(null));
-        $this->assertCount(15, QuoteTypes::keys());
+        $this->assertCount(30, QuoteTypes::keys());
     }
 }

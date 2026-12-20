@@ -174,4 +174,71 @@ class QuoteConditionsTest extends TestCase
         $this->assertStringContainsString('Réserves et exclusions', $html);
         $this->assertStringContainsString('Bon pour accord', $html);
     }
+
+    private function quoteWithMethods(User $user, array $methods): Project
+    {
+        $project = $this->projectFor($user);
+        $this->actingAs($user, 'sanctum')
+            ->postJson("/api/projects/{$project->id}/quotes", ['amount' => 100000, 'payment_methods' => $methods])
+            ->assertStatus(201);
+
+        return $project;
+    }
+
+    public function test_payment_methods_must_come_from_the_list()
+    {
+        $user = User::factory()->create();
+        $project = $this->projectFor($user);
+
+        $this->actingAs($user, 'sanctum')
+            ->postJson("/api/projects/{$project->id}/quotes", ['amount' => 100000, 'payment_methods' => ['Troc']])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['payment_methods.0']);
+    }
+
+    public function test_client_must_choose_one_of_the_offered_methods()
+    {
+        Http::fake(['api.brevo.com/*' => Http::response(['messageId' => 'test'], 201)]);
+
+        $user = User::factory()->create();
+        $project = $this->quoteWithMethods($user, ['Mobile Money', 'Espèces']);
+        $invitation = $this->invitationFor($project);
+        $payload = ['accepted_by_name' => 'Jean Client'];
+
+        $this->post($this->acceptUrl($invitation), $payload)->assertSessionHasErrors('payment_method');
+        $this->post($this->acceptUrl($invitation), $payload + ['payment_method' => 'PayPal'])
+            ->assertSessionHasErrors('payment_method');
+        $this->assertSame('pending', $project->quotes()->first()->status);
+    }
+
+    public function test_chosen_method_is_stored_and_shown_on_invoice()
+    {
+        Http::fake(['api.brevo.com/*' => Http::response(['messageId' => 'test'], 201)]);
+
+        $user = User::factory()->create();
+        $project = $this->quoteWithMethods($user, ['Mobile Money', 'Espèces']);
+        $invitation = $this->invitationFor($project);
+
+        $this->post($this->acceptUrl($invitation), ['accepted_by_name' => 'Jean Client', 'payment_method' => 'Espèces'])
+            ->assertStatus(200);
+
+        $quote = $project->quotes()->first();
+        $this->assertSame('Espèces', $quote->chosen_payment_method);
+
+        $html = preg_replace('/\s+/', ' ', view('emails.invoice', ['invoice' => $quote->invoice])->render());
+        $this->assertStringContainsString('Moyen de paiement choisi : Espèces', $html);
+    }
+
+    public function test_portal_lists_offered_methods()
+    {
+        $user = User::factory()->create();
+        $project = $this->quoteWithMethods($user, ['Mobile Money', 'Wave']);
+        $invitation = $this->invitationFor($project);
+
+        $url = URL::temporarySignedRoute('portal.show', $invitation->expires_at, ['invitation' => $invitation->id]);
+        $html = preg_replace('/\s+/', ' ', $this->get($url)->assertStatus(200)->getContent());
+
+        $this->assertStringContainsString('name="payment_method" value="Wave"', $html);
+        $this->assertStringContainsString('Moyens de paiement acceptés : Mobile Money, Wave.', $html);
+    }
 }

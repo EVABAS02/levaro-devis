@@ -217,6 +217,10 @@
   .status-output.info { border-color: rgba(var(--accent-rgb), 0.45); color: #bae6fd; }
   .status-output.success { border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0; }
   .status-output.error { border-color: rgba(248, 113, 113, 0.55); color: #fecaca; }
+    .pay-options { display: flex; flex-wrap: wrap; gap: 8px; }
+    .form-group .pay-option { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; padding: 8px 14px; border: 1.5px solid #E2E8F0; border-radius: 50px; background: #F8FAFC; font-size: 13px; font-weight: 500; cursor: pointer; }
+    .form-group .pay-option input { width: auto; padding: 0; margin: 0; border-radius: 4px; box-shadow: none; }
+    .form-group .pay-option:has(input:checked) { border-color: var(--accent, #FF6B00); background: #FFF3EA; }
 </style>
 </head>
 <body>
@@ -239,10 +243,6 @@
       <div class="form-group">
         <label for="project-name">Nom du projet</label>
         <input type="text" id="project-name" placeholder="Ex : Refonte site vitrine" required>
-      </div>
-      <div class="form-group">
-        <label for="project-description">Description</label>
-        <textarea id="project-description" placeholder="Détails du projet (facultatif)"></textarea>
       </div>
 
       <p class="form-section-title">Client</p>
@@ -280,6 +280,21 @@
             <option value="restauration">Devis de restauration</option>
             <option value="industriel">Devis industriel</option>
             <option value="multi_prestations">Devis multi-prestations</option>
+            <option value="developpement_web">Devis de développement web</option>
+            <option value="design">Devis de design et graphisme</option>
+            <option value="photo_video">Devis photo et vidéo</option>
+            <option value="marketing">Devis de marketing digital</option>
+            <option value="architecture">Devis d'architecture</option>
+            <option value="plomberie_electricite">Devis de plomberie et électricité</option>
+            <option value="renovation">Devis de rénovation et peinture</option>
+            <option value="nettoyage">Devis de nettoyage</option>
+            <option value="securite">Devis de sécurité et gardiennage</option>
+            <option value="agricole">Devis agricole</option>
+            <option value="traduction">Devis de traduction</option>
+            <option value="juridique_comptable">Devis juridique et comptable</option>
+            <option value="impression">Devis d'impression</option>
+            <option value="import_export">Devis d'import-export</option>
+            <option value="equipement">Devis d'équipement et de matériel</option>
         </select>
       </div>
       <div class="form-group">
@@ -306,8 +321,23 @@
         <input type="number" id="quote-deposit" min="0" max="100" step="0.01" placeholder="Ex : 30">
       </div>
       <div class="form-group">
-        <label for="quote-payment-terms">Modalités de paiement</label>
-        <textarea id="quote-payment-terms" maxlength="1000" placeholder="Ex : solde à la livraison, par Mobile Money ou virement"></textarea>
+        <label>Moyens de paiement acceptés</label>
+        <div class="pay-options">
+          <label class="pay-option"><input type="checkbox" name="pay-method" value="Mobile Money"> Mobile Money</label>
+          <label class="pay-option"><input type="checkbox" name="pay-method" value="Wave"> Wave</label>
+          <label class="pay-option"><input type="checkbox" name="pay-method" value="Virement bancaire"> Virement bancaire</label>
+          <label class="pay-option"><input type="checkbox" name="pay-method" value="Espèces"> Espèces</label>
+          <label class="pay-option"><input type="checkbox" name="pay-method" value="Chèque"> Chèque</label>
+          <label class="pay-option"><input type="checkbox" name="pay-method" value="Carte bancaire"> Carte bancaire</label>
+          <label class="pay-option"><input type="checkbox" name="pay-method" value="PayPal"> PayPal</label>
+          <label class="pay-option"><input type="checkbox" name="pay-method" value="Western Union ou MoneyGram"> Western Union ou MoneyGram</label>
+          <label class="pay-option"><input type="checkbox" name="pay-method" value="Cryptomonnaie"> Cryptomonnaie</label>
+          <label class="pay-option"><input type="checkbox" name="pay-method" value="Paiement à la livraison"> Paiement à la livraison</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="quote-payment-terms">Précisions sur le paiement</label>
+        <textarea id="quote-payment-terms" maxlength="800" placeholder="Ex : solde à la livraison, numéro Mobile Money sur la facture"></textarea>
       </div>
       <div class="form-group">
         <label for="quote-terms">Réserves et exclusions</label>
@@ -397,6 +427,10 @@
     return data;
   }
 
+  function checkedPaymentMethods() {
+    return [...document.querySelectorAll('input[name="pay-method"]:checked')].map((box) => box.value);
+  }
+
   function readConditions() {
     const text = (id) => document.getElementById(id).value.trim() || null;
     const number = (id) => {
@@ -407,6 +441,7 @@
       valid_days: number('quote-valid-days'),
       delivery_delay: text('quote-delivery-delay'),
       deposit_percent: number('quote-deposit'),
+      payment_methods: checkedPaymentMethods(),
       payment_terms: text('quote-payment-terms'),
       terms: text('quote-terms'),
     };
@@ -458,7 +493,6 @@
       const projectResponse = await apiCall('/projects', 'POST', {
         client_id: clientId,
         name: document.getElementById('project-name').value.trim(),
-        description: document.getElementById('project-description').value.trim() || null,
         currency: document.getElementById('quote-currency').value,
         color: selectedColor(),
       });

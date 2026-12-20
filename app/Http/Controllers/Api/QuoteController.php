@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\Quote;
 use App\Support\QuoteTotals;
+use App\Support\PaymentMethods;
 use App\Support\QuoteTypes;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -142,6 +143,8 @@ class QuoteController extends Controller
             'valid_days' => ['nullable', 'integer', 'between:1,365'],
             'delivery_delay' => ['nullable', 'string', 'max:255'],
             'deposit_percent' => ['nullable', 'numeric', 'between:0,100'],
+            'payment_methods' => ['nullable', 'array', 'max:10'],
+            'payment_methods.*' => ['string', 'distinct', Rule::in(PaymentMethods::ALL)],
             'payment_terms' => ['nullable', 'string', 'max:1000'],
             'terms' => ['nullable', 'string', 'max:2000'],
         ];

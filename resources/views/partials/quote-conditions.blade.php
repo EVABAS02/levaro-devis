@@ -14,6 +14,7 @@
         $validUntil ||
         $filled($quote->delivery_delay) ||
         $deposit ||
+        !empty($quote->payment_methods) ||
         $filled($quote->payment_terms) ||
         $filled($user->payment_details) ||
         $filled($quote->terms);
@@ -32,12 +33,16 @@
             <p style="{{ $text }}">{{ $quote->delivery_delay }}</p>
         @endif
 
-        @if ($deposit || $filled($quote->payment_terms) || $filled($user->payment_details))
+        @if ($deposit || !empty($quote->payment_methods) || $filled($quote->payment_terms) || $filled($user->payment_details))
             <p style="{{ $title }}">Conditions de paiement</p>
             @if ($deposit)
                 <p style="{{ $text }}">Acompte à la commande
                     ({{ \App\Support\QuoteTotals::quantity($quote->deposit_percent) }} %) :
                     {{ $money($deposit) }}. Solde : {{ $money((float) $quote->amount - $deposit) }}.</p>
+            @endif
+            @if (!empty($quote->payment_methods))
+                <p style="{{ $text }}">Moyens de paiement acceptés :
+                    {{ implode(', ', $quote->payment_methods) }}.</p>
             @endif
             @if ($filled($quote->payment_terms))
                 <p style="{{ $text }}">{{ $quote->payment_terms }}</p>
