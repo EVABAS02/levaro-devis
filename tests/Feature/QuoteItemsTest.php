@@ -192,7 +192,8 @@ class QuoteItemsTest extends TestCase
         $invoice = $project->quotes()->first()->invoice;
         $this->assertEquals(531000, $invoice->amount);
 
-        $html = view('emails.invoice', ['invoice' => $invoice])->render();
+        // Espaces et retours à la ligne normalisés : un formateur de code peut couper le texte du HTML sans changer l'affichage.
+        $html = preg_replace('/\s+/', ' ', view('emails.invoice', ['invoice' => $invoice])->render());
         $this->assertStringContainsString('Design', $html);
         $this->assertStringContainsString('Logo', $html);
         $this->assertStringContainsString('Remise (10 %)', $html);

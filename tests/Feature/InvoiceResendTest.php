@@ -116,7 +116,7 @@ class InvoiceResendTest extends TestCase
         $this->get(app(InvoiceSender::class)->onlineUrl($invoice))
             ->assertStatus(200)
             ->assertSee('FAC-2026-0001')
-            ->assertSee('Imprimer ou enregistrer en PDF');
+            ->assertSee('Imprimer ou enregistrer', false);
     }
 
     public function test_invoice_page_refuses_unsigned_and_expired_links()
@@ -133,7 +133,7 @@ class InvoiceResendTest extends TestCase
     {
         [,, $invoice] = $this->invoiceFor(User::factory()->create());
 
-        $html = view('emails.invoice', ['invoice' => $invoice, 'onlineUrl' => 'https://exemple.test/facture/1'])->render();
+        $html = preg_replace('/\s+/', ' ', view('emails.invoice', ['invoice' => $invoice, 'onlineUrl' => 'https://exemple.test/facture/1'])->render());
 
         $this->assertStringContainsString('Voir la facture en ligne', $html);
         $this->assertStringNotContainsString('Imprimer ou enregistrer', $html);
