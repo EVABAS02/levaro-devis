@@ -50,6 +50,8 @@
 
         .actions {
             display: flex;
+            align-items: flex-start;
+            flex-wrap: wrap;
             gap: 12px;
             margin-top: 28px;
         }
@@ -96,6 +98,9 @@
     <div class="card">
         <p class="label">{{ \App\Support\QuoteTypes::label($quote?->type) }} · {{ $invitation->project->name }}</p>
         <h1>{{ $invitation->project->user->name }} vous a envoyé un devis</h1>
+        <div style="margin:10px 0 4px;">
+            @include('partials.issuer', ['user' => $invitation->project->user])
+        </div>
         @php $quote->loadMissing('items'); @endphp
         @if ($quote->items->isNotEmpty())
             <div style="margin-top:20px;">
@@ -109,10 +114,23 @@
         @endif
         <p class="amount">{{ number_format($quote->amount, 0, ',', ' ') }} {{ $quote->currency }}</p>
 
+        @include('partials.quote-conditions', ['quote' => $quote, 'user' => $invitation->project->user])
+
         @if ($quote->status === 'pending')
             <div class="actions">
                 <form method="POST" action="{{ $acceptUrl }}" style="flex:1;">
                     @csrf
+                    <label for="accepted_by_name" class="label" style="display:block; margin-bottom:6px;">Bon pour
+                        accord</label>
+                    <input type="text" id="accepted_by_name" name="accepted_by_name" required minlength="2"
+                        maxlength="120" value="{{ old('accepted_by_name') }}" placeholder="Tapez votre nom complet"
+                        style="width:100%; padding:12px; border:1px solid #D3D1C7; border-radius:10px; font-family:inherit; margin-bottom:6px; box-sizing:border-box;">
+                    <p style="font-size:12px; color:#8A8D8B; margin:0 0 10px;">En acceptant, vous confirmez votre accord
+                        sur ce devis.
+                        Votre nom et la date sont enregistrés.</p>
+                    @error('accepted_by_name')
+                        <p style="color:#B3261E; font-size:13px; margin:0 0 10px;">{{ $message }}</p>
+                    @enderror
                     <button type="submit" class="btn-accept" style="width:100%;">Accepter</button>
                 </form>
                 <button type="button" class="btn-decline"

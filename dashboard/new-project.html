@@ -292,6 +292,28 @@
       </div>
       <div id="quote-lines"></div>
 
+      <p class="form-section-title">Conditions du devis</p>
+      <div class="form-group">
+        <label for="quote-valid-days">Validité (jours)</label>
+        <input type="number" id="quote-valid-days" min="1" max="365" value="30">
+      </div>
+      <div class="form-group">
+        <label for="quote-delivery-delay">Délai de réalisation</label>
+        <input type="text" id="quote-delivery-delay" maxlength="255" placeholder="Ex : 3 semaines après l'acompte">
+      </div>
+      <div class="form-group">
+        <label for="quote-deposit">Acompte à la commande (%)</label>
+        <input type="number" id="quote-deposit" min="0" max="100" step="0.01" placeholder="Ex : 30">
+      </div>
+      <div class="form-group">
+        <label for="quote-payment-terms">Modalités de paiement</label>
+        <textarea id="quote-payment-terms" maxlength="1000" placeholder="Ex : solde à la livraison, par Mobile Money ou virement"></textarea>
+      </div>
+      <div class="form-group">
+        <label for="quote-terms">Réserves et exclusions</label>
+        <textarea id="quote-terms" maxlength="2000" placeholder="Ex : hors hébergement, tout besoin non précisé fera l'objet d'un avenant"></textarea>
+      </div>
+
       <p class="form-section-title">Couleur de la facture</p>
       <div class="swatches" role="radiogroup" aria-label="Couleur de la facture">
         <input type="radio" name="invoice-color" id="color-0" value="#0F5257" checked><label for="color-0" style="background:#0F5257" title="Vert canard"></label>
@@ -366,6 +388,21 @@
     return data;
   }
 
+  function readConditions() {
+    const text = (id) => document.getElementById(id).value.trim() || null;
+    const number = (id) => {
+      const value = document.getElementById(id).value.trim();
+      return value === '' ? null : Number(value);
+    };
+    return {
+      valid_days: number('quote-valid-days'),
+      delivery_delay: text('quote-delivery-delay'),
+      deposit_percent: number('quote-deposit'),
+      payment_terms: text('quote-payment-terms'),
+      terms: text('quote-terms'),
+    };
+  }
+
   const quoteLines = QuoteLines.init(document.getElementById('quote-lines'), {
     getCurrency: () => document.getElementById('quote-currency').value,
   });
@@ -425,6 +462,7 @@
       setStatus('Étape 3/3 : création du devis...', 'info');
       await apiCall(`/projects/${projectId}/quotes`, 'POST', {
         ...quotePayload,
+        ...readConditions(),
         currency: document.getElementById('quote-currency').value,
         type: document.getElementById('quote-type').value,
       });

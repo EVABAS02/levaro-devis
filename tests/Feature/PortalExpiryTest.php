@@ -57,7 +57,7 @@ class PortalExpiryTest extends TestCase
 
         $url = URL::temporarySignedRoute('portal.accept', $invitation->expires_at, ['invitation' => $invitation->id]);
 
-        $this->post($url)->assertStatus(200);
+        $this->post($url, ['accepted_by_name' => 'Jean Client'])->assertStatus(200);
 
         $this->assertNotNull($invitation->fresh()->accepted_at);
     }

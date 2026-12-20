@@ -31,6 +31,32 @@
       </div>
 
       <div class="form-group">
+        <label for="legal-form">Forme juridique</label>
+        <input type="text" id="legal-form" maxlength="60" placeholder="Ex : Entreprise individuelle, SARL">
+      </div>
+      <div class="form-group">
+        <label for="company-address">Adresse</label>
+        <input type="text" id="company-address" maxlength="255" placeholder="Ex : Cotonou, Bénin">
+      </div>
+      <div class="form-group">
+        <label for="company-phone">Téléphone</label>
+        <input type="tel" id="company-phone" maxlength="40" placeholder="+229 ...">
+      </div>
+      <div class="form-group">
+        <label for="tax-id">IFU</label>
+        <input type="text" id="tax-id" maxlength="40">
+      </div>
+      <div class="form-group">
+        <label for="registration-number">RCCM</label>
+        <input type="text" id="registration-number" maxlength="60">
+      </div>
+      <div class="form-group">
+        <label for="payment-details">Coordonnées de paiement</label>
+        <textarea id="payment-details" maxlength="500" placeholder="Ex : Mobile Money : +229 ... / Banque : ..."></textarea>
+        <p style="font-size:12px; color:#8A8D8B; margin-top:6px;">Ces informations figurent sur vos devis et vos factures. Tous les champs sont facultatifs.</p>
+      </div>
+
+      <div class="form-group">
         <label for="logo-file">Votre logo</label>
         <input type="file" id="logo-file" accept="image/png,image/jpeg">
         <p style="font-size:12px; color:#8A8D8B; margin-top:6px;">PNG ou JPG, 2 Mo maximum.</p>
@@ -51,6 +77,14 @@
 <script>
   const API_BASE = 'https://levaro-devis.onrender.com/api';
   const AUTH_TOKEN = localStorage.getItem('levaro_token');
+  const identityFields = [
+    ['legal-form', 'legal_form'],
+    ['company-address', 'address'],
+    ['company-phone', 'phone'],
+    ['tax-id', 'tax_id'],
+    ['registration-number', 'registration_number'],
+    ['payment-details', 'payment_details'],
+  ];
 
   async function loadBranding() {
     const response = await fetch(`${API_BASE}/user`, {
@@ -63,6 +97,9 @@
     }
     const user = await response.json();
     document.getElementById('company-name').value = user.company_name || '';
+    for (const [id, field] of identityFields) {
+      document.getElementById(id).value = user[field] || '';
+    }
     if (user.logo_url) {
       document.getElementById('logo-preview').style.display = 'block';
       document.getElementById('logo-preview-img').src = user.logo_url;
@@ -90,6 +127,9 @@
     try {
       const formData = new FormData();
       formData.append('company_name', document.getElementById('company-name').value || '');
+      for (const [id, field] of identityFields) {
+        formData.append(field, document.getElementById(id).value.trim());
+      }
       const logoFile = document.getElementById('logo-file').files[0];
       if (logoFile) formData.append('logo', logoFile);
 

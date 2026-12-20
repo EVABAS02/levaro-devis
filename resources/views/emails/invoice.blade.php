@@ -94,10 +94,9 @@
                                         <p
                                             style="margin:0 0 6px; font-size:12px; color:#8A8D8B; text-transform:uppercase; letter-spacing:0.04em;">
                                             Émis par</p>
-                                        <p style="margin:0; font-size:14px; color:#1B1E1D; font-weight:bold;">
-                                            {{ $invoice->quote->project->user->name }}</p>
-                                        <p style="margin:2px 0 0; font-size:13px; color:#4A4D4B; word-break:break-all;">
-                                            {{ $invoice->quote->project->user->email }}</p>
+                                        @include('partials.issuer', [
+                                            'user' => $invoice->quote->project->user,
+                                        ])
                                     </td>
                                     <td width="50%" style="vertical-align:top;">
                                         <p
@@ -141,6 +140,20 @@
                             </table>
                         </td>
                     </tr>
+
+                    @if (trim((string) $invoice->quote->project->user->payment_details) !== '')
+                        <!-- Règlement -->
+                        <tr>
+                            <td style="padding:20px 36px 0;">
+                                <p
+                                    style="margin:0 0 4px; font-size:12px; color:#8A8D8B; text-transform:uppercase; letter-spacing:0.04em;">
+                                    Règlement</p>
+                                <p
+                                    style="margin:0; font-size:13px; color:#4A4D4B; line-height:1.6; white-space:pre-line;">
+                                    {{ $invoice->quote->project->user->payment_details }}</p>
+                            </td>
+                        </tr>
+                    @endif
 
                     <!-- Footer -->
                     <tr>
