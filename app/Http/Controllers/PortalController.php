@@ -36,13 +36,25 @@ class PortalController extends Controller
 
     public function accept(Request $request, Invitation $invitation)
     {
+        // « Bon pour accord » : le client tape son nom, enregistré avec la date de l'acceptation.
+        $validated = $request->validate([
+            'accepted_by_name' => ['required', 'string', 'min:2', 'max:120'],
+        ], [
+            'accepted_by_name.required' => 'Indiquez votre nom pour accepter le devis.',
+            'accepted_by_name.min' => 'Indiquez votre nom complet pour accepter le devis.',
+        ]);
+
         $quote = $invitation->project->quotes()->where('status', 'pending')->latest()->first();
 
         if (!$quote) {
             return view('portal.closed', ['message' => 'Ce devis a déjà été traité.']);
         }
 
-        $quote->update(['status' => 'accepted', 'responded_at' => now()]);
+        $quote->update([
+            'status' => 'accepted',
+            'responded_at' => now(),
+            'accepted_by_name' => trim($validated['accepted_by_name']),
+        ]);
         $invitation->update(['accepted_at' => now()]);
 
         Log::info('Devis accepté', ['quote_id' => $quote->id, 'project_id' => $invitation->project_id]);

@@ -8,26 +8,24 @@
   const TAX_RATE = 18;
 
   const STYLE = `
-    .ql-row { display: grid; grid-template-columns: minmax(0, 3fr) 80px 100px minmax(0, 1.4fr) auto; gap: 8px; align-items: start; margin-bottom: 10px; }
-    .ql-row input, .ql-row select { margin: 0; }
-    .ql-line-total { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; text-align: right; min-height: 1em; }
-    .ql-remove { background: transparent; border: 1px solid var(--border-subtle); color: var(--text-muted); border-radius: 10px; width: 38px; height: 42px; cursor: pointer; font-size: 1.1rem; }
-    .ql-remove:hover { color: #fecaca; border-color: rgba(248, 113, 113, 0.55); }
-    .ql-add { background: transparent; border: 1px dashed var(--border-subtle); color: var(--text-main); border-radius: 12px; padding: 10px 14px; cursor: pointer; font-family: inherit; font-size: 0.9rem; width: 100%; margin-bottom: 18px; }
+    .ql-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) minmax(0, 1.3fr) 50px; gap: 4px 10px; align-items: start; margin-bottom: 14px; padding: 16px; border: 1px solid var(--border-subtle); border-radius: 22px; }
+    .ql-row .form-group { margin: 0; }
+    .ql-col-desc { grid-column: 1 / -1; }
+    .ql-line-total { font-size: 0.8rem; color: var(--text-muted); text-align: right; min-height: 1.1em; }
+    .ql-remove { background: #ffffff; border: 1px solid var(--border-subtle); color: var(--text-muted); border-radius: 50%; width: 50px; height: 50px; margin-top: 34px; cursor: pointer; font-size: 1.2rem; }
+    .ql-remove:hover { color: #d32f2f; border-color: #d32f2f; }
+    .ql-add { background: transparent; border: 1px dashed var(--border-subtle); color: var(--text-main); border-radius: 18px; padding: 12px 14px; cursor: pointer; font-family: inherit; font-size: 0.9rem; width: 100%; margin-bottom: 18px; }
     .ql-add:hover { border-color: var(--accent); }
-    .ql-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 8px; }
-    .ql-discount { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .ql-tax { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+    .ql-options { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; margin-bottom: 8px; }
+    .ql-discount { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; }
+    .ql-tax { display: flex; align-items: center; gap: 10px; min-height: 50px; }
     .ql-tax input { width: auto; margin: 0; }
-    .ql-summary { border: 1px solid var(--border-subtle); border-radius: 12px; padding: 14px 16px; margin-bottom: 8px; font-size: 0.92rem; }
+    .ql-summary { border: 1px solid var(--border-subtle); border-radius: 18px; padding: 14px 18px; margin-bottom: 8px; font-size: 0.92rem; }
     .ql-summary div { display: flex; justify-content: space-between; padding: 3px 0; color: var(--text-muted); }
     .ql-summary .ql-total { color: var(--text-main); font-weight: 700; font-size: 1.05rem; border-top: 1px solid var(--border-subtle); margin-top: 6px; padding-top: 10px; }
-    .ql-head { display: grid; grid-template-columns: minmax(0, 3fr) 80px 100px minmax(0, 1.4fr) 38px; gap: 8px; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
     .ql-disabled { opacity: 0.55; pointer-events: none; }
-    @media (max-width: 640px) {
-      .ql-head { display: none; }
-      .ql-row { grid-template-columns: 1fr 1fr; padding: 12px; border: 1px solid var(--border-subtle); border-radius: 12px; }
-      .ql-row .ql-col-desc { grid-column: 1 / -1; }
+    @media (max-width: 520px) {
+      .ql-row { grid-template-columns: 1fr 1fr; }
       .ql-options { grid-template-columns: 1fr; }
     }
   `;
@@ -86,13 +84,8 @@
 
     const summary = el('div', { class: 'ql-summary' });
 
-    const head = el('div', { class: 'ql-head' }, [
-      el('span', { text: 'Description' }), el('span', { text: 'Qté' }), el('span', { text: 'Unité' }),
-      el('span', { text: 'Prix unitaire' }), el('span'),
-    ]);
-
     root.replaceChildren(
-      head, rowsBox, addButton,
+      rowsBox, addButton,
       el('div', { class: 'ql-options' }, [
         el('div', { class: 'form-group' }, [el('label', { text: 'Remise' }), el('div', { class: 'ql-discount' }, [discountType, discountValue])]),
         el('div', { class: 'form-group' }, [el('label', { text: 'TVA' }), el('div', { class: 'ql-tax' }, [taxBox, taxLabel])]),
@@ -115,10 +108,14 @@
       unit.value = v.unit || '';
       price.value = v.unit_price !== undefined ? v.unit_price : '';
 
+      // Chaque champ est dans un .form-group, avec son libellé : la page applique ainsi à ces champs
+      // le même style qu'aux autres champs du formulaire.
+      const field = (labelText, input, extraClass) => el('div', { class: extraClass ? `form-group ${extraClass}` : 'form-group' }, [el('label', { text: labelText }), input]);
       const row = el('div', { class: 'ql-row' }, [
-        el('div', { class: 'ql-col-desc' }, [description]),
-        quantity, unit,
-        el('div', {}, [price, lineTotal]),
+        field('Description', description, 'ql-col-desc'),
+        field('Qté', quantity),
+        field('Unité', unit),
+        el('div', {}, [field('Prix unitaire', price), lineTotal]),
         remove,
       ]);
       row._fields = { description, quantity, unit, price, lineTotal };

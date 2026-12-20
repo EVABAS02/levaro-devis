@@ -29,6 +29,11 @@
                                     {{ $quote->currency }}</strong>.
                             </p>
 
+                            @if ($quote->valid_days)
+                                <p style="color: #4A4D4B; font-size: 14px; margin: 0 0 8px 0;">Devis valable jusqu'au
+                                    {{ $quote->created_at->copy()->addDays($quote->valid_days)->format('d/m/Y') }}.</p>
+                            @endif
+
                             <!-- Bouton d'action en Coral (#FF6F61) -->
                             <div style="text-align: center; margin: 32px 0;">
                                 <a href="{{ $portalUrl }}"

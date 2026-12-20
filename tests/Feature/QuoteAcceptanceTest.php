@@ -37,7 +37,7 @@ class QuoteAcceptanceTest extends TestCase
 
         $acceptUrl = URL::temporarySignedRoute('portal.accept', $invitation->expires_at, ['invitation' => $invitation->id]);
 
-        $response = $this->post($acceptUrl);
+        $response = $this->post($acceptUrl, ['accepted_by_name' => 'Jean Client']);
 
         $response->assertStatus(200);
         $quote->refresh();

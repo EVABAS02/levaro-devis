@@ -35,9 +35,22 @@ Route::middleware('auth:sanctum')->group(function () {
         $validated = $request->validate([
             'company_name' => ['nullable', 'string', 'max:255'],
             'logo' => ['nullable', 'image', 'max:2048'],
+            'legal_form' => ['nullable', 'string', 'max:60'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'tax_id' => ['nullable', 'string', 'max:40'],
+            'registration_number' => ['nullable', 'string', 'max:60'],
+            'payment_details' => ['nullable', 'string', 'max:500'],
         ]);
 
         $data = ['company_name' => $validated['company_name'] ?? null];
+
+        // Les champs d'identité ne sont modifiés que s'ils sont envoyés : un appel qui ne porte que sur le logo ne les efface pas.
+        foreach (['legal_form', 'address', 'phone', 'tax_id', 'registration_number', 'payment_details'] as $field) {
+            if ($request->exists($field)) {
+                $data[$field] = $validated[$field] ?? null;
+            }
+        }
 
         if ($request->hasFile('logo')) {
             $logoUrl = app(\App\Services\LogoUploader::class)->upload($request->file('logo'), $request->user()->id);

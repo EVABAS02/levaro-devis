@@ -36,6 +36,9 @@ class QuoteController extends Controller
         $items = $validated['items'] ?? null;
         unset($validated['items']);
 
+        // Validité de 30 jours par défaut, comme l'usage.
+        $validated['valid_days'] = $validated['valid_days'] ?? 30;
+
         if ($items) {
             $validated = array_merge($validated, $this->totalsFor($items, $validated));
         } else {
@@ -135,6 +138,12 @@ class QuoteController extends Controller
             'discount_type' => ['nullable', Rule::in(['percent', 'fixed'])],
             'discount_value' => ['nullable', 'numeric', 'min:0', 'max:10000000000'],
             'tax_rate' => ['nullable', Rule::in(QuoteTotals::TAX_RATES)],
+            // Conditions du devis, toutes facultatives.
+            'valid_days' => ['nullable', 'integer', 'between:1,365'],
+            'delivery_delay' => ['nullable', 'string', 'max:255'],
+            'deposit_percent' => ['nullable', 'numeric', 'between:0,100'],
+            'payment_terms' => ['nullable', 'string', 'max:1000'],
+            'terms' => ['nullable', 'string', 'max:2000'],
         ];
     }
 
