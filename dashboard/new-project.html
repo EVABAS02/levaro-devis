@@ -363,16 +363,25 @@
   });
   applyAccentColor(selectedColor());
 
+  // Le serveur gratuit s'endort après un moment d'inactivité : on le réveille dès l'ouverture de la page.
+  fetch(`${API_BASE}/../up`, { mode: 'no-cors' }).catch(() => {});
+
   async function apiCall(path, method, body) {
-    const response = await fetch(`${API_BASE}${path}`, {
-      method,
-      headers: {
-        'Authorization': `Bearer ${AUTH_TOKEN}`,
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    let response;
+    try {
+      response = await fetch(`${API_BASE}${path}`, {
+        method,
+        headers: {
+          'Authorization': `Bearer ${AUTH_TOKEN}`,
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch (networkError) {
+      // Aucune réponse : le plus souvent le serveur gratuit est en train de se réveiller (environ une minute).
+      throw new Error('Le serveur ne répond pas, il est peut-être en train de se réveiller. Attendez une minute puis réessayez.');
+    }
     if (response.status === 401) {
       localStorage.removeItem('levaro_token');
       window.location.href = '/login.html';
