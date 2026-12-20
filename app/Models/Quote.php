@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Quote extends Model
@@ -16,6 +17,12 @@ class Quote extends Model
         'reference',
         'type',
         'amount',
+        'discount_type',
+        'discount_value',
+        'tax_rate',
+        'subtotal',
+        'discount_amount',
+        'tax_amount',
         'currency',
         'status',
         'decline_reason',
@@ -30,6 +37,11 @@ class Quote extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(QuoteItem::class)->orderBy('position');
     }
 
     public function invoice(): HasOne

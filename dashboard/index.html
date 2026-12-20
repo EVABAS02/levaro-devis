@@ -91,6 +91,11 @@
     invoiced: { label: 'Facturé', cls: 'pill-navy' },
   };
 
+  // Les noms viennent de la saisie des utilisateurs : on les échappe avant de les mettre dans le HTML.
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
   function formatAmount(amount, currency) {
     if (amount == null) return '—';
     return new Intl.NumberFormat('fr-FR').format(amount) + ' ' + (currency || 'XOF');
@@ -126,12 +131,13 @@
         const row = document.createElement('div');
         row.className = 'row';
         row.innerHTML = `
-          <span class="project-name">${project.name}</span>
-          <span class="client-name">${project.client?.name ?? '—'}</span>
+          <span class="project-name">${escapeHtml(project.name)}</span>
+          <span class="client-name">${escapeHtml(project.client?.name ?? '—')}</span>
           <span class="amount">${latestQuote ? formatAmount(latestQuote.amount, latestQuote.currency) : '—'}</span>
           <span class="pill ${status ? status.cls : 'pill-brass'}">${status ? status.label : 'Sans devis'}</span>
           <span style="display:flex; gap:12px; align-items:center;">
             ${latestQuote?.status === 'pending' ? `<button class="send-invite-btn" data-id="${project.id}" style="background:none; border:none; color:var(--orange); cursor:pointer; font-size:13px; font-weight:700;">Envoyer au client</button>` : ''}
+            ${latestQuote?.status === 'accepted' ? `<button class="resend-invoice-btn" data-project="${project.id}" data-quote="${latestQuote.id}" data-email="${escapeHtml(project.client?.email ?? '')}" style="background:none; border:none; color:var(--orange); cursor:pointer; font-size:13px; font-weight:700;">Renvoyer la facture</button>` : ''}
             <a href="/edit-project.html?id=${project.id}" style="color:var(--navy-light); font-size:13px; text-decoration:none; font-weight:700;">Modifier</a>
             <button class="delete-btn" data-id="${project.id}" style="background:none; border:none; color:#B4B2A9; cursor:pointer; font-size:13px; font-weight:600;">Supprimer</button>
           </span>
@@ -173,9 +179,25 @@
         });
       });
 
+      document.querySelectorAll('.resend-invoice-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm(`Renvoyer la facture à ${btn.dataset.email} ?`)) return;
+          btn.disabled = true;
+          btn.textContent = 'Envoi...';
+          try {
+            const result = await apiCall(`/projects/${btn.dataset.project}/quotes/${btn.dataset.quote}/invoice/resend`, 'POST');
+            alert(result.message);
+          } catch (error) {
+            alert(`Erreur : ${error.message}`);
+          }
+          btn.disabled = false;
+          btn.textContent = 'Renvoyer la facture';
+        });
+      });
+
     } catch (error) {
       console.error(error);
-      document.getElementById('projects-list').innerHTML = `<p style="padding:20px; color:var(--danger);">Erreur de chargement : ${error.message}</p>`;
+      document.getElementById('projects-list').innerHTML = `<p style="padding:20px; color:var(--danger);">Erreur de chargement : ${escapeHtml(error.message)}</p>`;
     }
   }
 

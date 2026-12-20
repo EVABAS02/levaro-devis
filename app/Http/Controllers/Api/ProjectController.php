@@ -42,7 +42,11 @@ class ProjectController extends Controller
     {
         $this->authorize('view', $project);
 
-        return response()->json($project->load('client', 'quotes'));
+        // Le devis le plus récent en premier, avec ses lignes : la page de modification lit quotes[0].
+        return response()->json($project->load([
+            'client',
+            'quotes' => fn($q) => $q->latest('id')->with('items'),
+        ]));
     }
 
     public function update(Request $request, Project $project)

@@ -266,7 +266,7 @@
         <label for="quote-type">Type de devis</label>
         <select id="quote-type">
             <option value="commercial">Devis commercial</option>
-            <option value="prestation_services">Devis de prestation de services</option>
+            <option value="prestation_services" selected>Devis de prestation de services</option>
             <option value="travaux">Devis de travaux</option>
             <option value="informatique">Devis informatique</option>
             <option value="maintenance">Devis de maintenance</option>
@@ -282,20 +282,15 @@
             <option value="multi_prestations">Devis multi-prestations</option>
         </select>
       </div>
-      <div class="form-row-split">
-        <div class="form-group">
-          <label for="quote-amount">Montant</label>
-          <input type="number" id="quote-amount" min="0" step="any" placeholder="450000" required>
-        </div>
-        <div class="form-group">
-          <label for="quote-currency">Devise</label>
-          <select id="quote-currency">
-            <option value="XOF">FCFA (XOF)</option>
-            <option value="EUR">Euro (EUR)</option>
-            <option value="USD">Dollar (USD)</option>
-          </select>
-        </div>
+      <div class="form-group">
+        <label for="quote-currency">Devise</label>
+        <select id="quote-currency">
+          <option value="XOF">FCFA (XOF)</option>
+          <option value="EUR">Euro (EUR)</option>
+          <option value="USD">Dollar (USD)</option>
+        </select>
       </div>
+      <div id="quote-lines"></div>
 
       <p class="form-section-title">Couleur de la facture</p>
       <div class="swatches" role="radiogroup" aria-label="Couleur de la facture">
@@ -319,6 +314,7 @@
   </div>
 </div>
 
+<script src="/quote-lines.js"></script>
 <script>
   const API_BASE = 'https://levaro-devis.onrender.com/api';
   const AUTH_TOKEN = localStorage.getItem('levaro_token');
@@ -370,6 +366,11 @@
     return data;
   }
 
+  const quoteLines = QuoteLines.init(document.getElementById('quote-lines'), {
+    getCurrency: () => document.getElementById('quote-currency').value,
+  });
+  document.getElementById('quote-currency').addEventListener('change', () => quoteLines.refresh());
+
   const form = document.getElementById('new-project-form');
   const submitButton = form.querySelector('button[type="submit"]');
   const statusOutput = document.getElementById('form-status');
@@ -381,6 +382,15 @@
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+
+    // Les lignes sont vérifiées avant toute création, pour ne pas laisser un client sans devis.
+    let quotePayload;
+    try {
+      quotePayload = quoteLines.getPayload();
+    } catch (error) {
+      setStatus(`Erreur : ${error.message}`, 'error');
+      return;
+    }
 
     submitButton.disabled = true;
     submitButton.textContent = 'Création en cours...';
@@ -414,7 +424,7 @@
 
       setStatus('Étape 3/3 : création du devis...', 'info');
       await apiCall(`/projects/${projectId}/quotes`, 'POST', {
-        amount: parseFloat(document.getElementById('quote-amount').value),
+        ...quotePayload,
         currency: document.getElementById('quote-currency').value,
         type: document.getElementById('quote-type').value,
       });
