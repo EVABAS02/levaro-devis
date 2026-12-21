@@ -4,6 +4,8 @@ namespace App\Support;
 
 class QuoteTypes
 {
+    public const OTHER = 'autre';
+
     // Liste fermée : la clé est stockée en base, le libellé s'affiche dans les emails et le portail.
     public const LABELS = [
         'commercial' => 'Devis commercial',
@@ -36,6 +38,7 @@ class QuoteTypes
         'impression' => "Devis d'impression",
         'import_export' => "Devis d'import-export",
         'equipement' => "Devis d'équipement et de matériel",
+        self::OTHER => 'Autre',
     ];
 
     public static function keys(): array
@@ -43,8 +46,13 @@ class QuoteTypes
         return array_keys(self::LABELS);
     }
 
-    public static function label(?string $key): string
+    // Libellé affiché au client. Pour « Autre », c'est le type saisi à la main.
+    public static function label(?string $key, ?string $customType = null): string
     {
+        if ($key === self::OTHER && trim((string) $customType) !== '') {
+            return trim($customType);
+        }
+
         return self::LABELS[$key] ?? 'Devis';
     }
 }

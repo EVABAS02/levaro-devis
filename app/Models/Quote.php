@@ -16,6 +16,7 @@ class Quote extends Model
         'project_id',
         'reference',
         'type',
+        'custom_type',
         'amount',
         'discount_type',
         'discount_value',

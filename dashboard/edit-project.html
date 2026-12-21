@@ -234,6 +234,11 @@
     .form-group .pay-option { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; padding: 8px 14px; border: 1.5px solid #E2E8F0; border-radius: 50px; background: #F8FAFC; font-size: 13px; font-weight: 500; cursor: pointer; }
     .form-group .pay-option input { width: auto; padding: 0; margin: 0; border-radius: 4px; box-shadow: none; }
     .form-group .pay-option:has(input:checked) { border-color: var(--accent, #FF6B00); background: #FFF3EA; }
+    .delay-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+    .clause-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .clause-chip { padding: 6px 12px; border: 1.5px dashed #CBD5E1; border-radius: 50px; background: #fff; font: inherit; font-size: 12px; font-weight: 600; color: #475569; cursor: pointer; }
+    .clause-chip:hover:not(:disabled) { border-color: #FF6B00; color: #FF6B00; }
+    .clause-chip:disabled { opacity: .5; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -312,7 +317,9 @@
             <option value="impression">Devis d'impression</option>
             <option value="import_export">Devis d'import-export</option>
             <option value="equipement">Devis d'équipement et de matériel</option>
+            <option value="autre">Autre (à préciser)</option>
         </select>
+        <input type="text" id="quote-custom-type" maxlength="80" placeholder="Précisez le type de devis (ex : Location de salle)" style="display:none;">
       </div>
       <div class="form-group">
         <label for="quote-currency">Devise</label>
@@ -330,9 +337,17 @@
         <input type="number" id="quote-valid-days" min="1" max="365" value="30">
       </div>
       <div class="form-group">
-        <label for="quote-delivery-delay">Délai de réalisation</label>
-        <input type="text" id="quote-delivery-delay" maxlength="255" placeholder="Ex : 3 semaines après l'acompte">
+        <label for="delay-value">Délai de réalisation</label>
+        <div class="delay-row">
+          <input type="number" id="delay-value" min="1" max="999" placeholder="Ex : 3">
+          <select id="delay-unit" aria-label="Unité du délai">
+            <option value="jours ouvrés">jours ouvrés</option>
+            <option value="semaines" selected>semaines</option>
+            <option value="mois">mois</option>
+          </select>
+        </div>
       </div>
+      <input type="hidden" id="quote-delivery-delay">
       <div class="form-group">
         <label for="quote-deposit">Acompte à la commande (%)</label>
         <input type="number" id="quote-deposit" min="0" max="100" step="0.01" placeholder="Ex : 30">
@@ -354,10 +369,21 @@
       </div>
       <div class="form-group">
         <label for="quote-payment-terms">Précisions sur le paiement</label>
+        <div class="clause-chips">
+          <button type="button" class="clause-chip" data-schedule="30 % à la commande, solde de 70 % à la livraison.">30 / 70</button>
+          <button type="button" class="clause-chip" data-schedule="50 % à la commande, solde de 50 % à la livraison.">50 / 50</button>
+          <button type="button" class="clause-chip" data-schedule="Paiement intégral à la commande.">100 % à la commande</button>
+          <button type="button" class="clause-chip" data-schedule="Paiement à 30 jours à compter de la date de la facture.">Paiement à 30 jours</button>
+        </div>
         <textarea id="quote-payment-terms" maxlength="1000" placeholder="Ex : solde à la livraison, numéro Mobile Money sur la facture"></textarea>
       </div>
       <div class="form-group">
         <label for="quote-terms">Réserves et exclusions</label>
+        <div class="clause-chips">
+          <button type="button" class="clause-chip" data-text="Toute demande supplémentaire fera l'objet d'un avenant.">+ Hors périmètre</button>
+          <button type="button" class="clause-chip" data-text="Retards exclus si le client tarde à valider ou à fournir les accès.">+ Dépendances</button>
+          <button type="button" class="clause-chip" data-text="Licences tierces, hébergement et noms de domaine non inclus.">+ Technique</button>
+        </div>
         <textarea id="quote-terms" maxlength="2000" placeholder="Ex : hors hébergement, tout besoin non précisé fera l'objet d'un avenant"></textarea>
       </div>
       <p id="no-quote-message" class="no-quote-message">Aucun devis pour ce projet : impossible de modifier un montant.</p>
@@ -430,10 +456,65 @@
   let currentQuoteId = null;
   let quoteEditable = false;
   function disableConditions() {
-    ['quote-valid-days', 'quote-delivery-delay', 'quote-deposit', 'quote-payment-terms', 'quote-terms']
+    ['quote-valid-days', 'quote-custom-type', 'delay-value', 'delay-unit', 'quote-deposit', 'quote-payment-terms', 'quote-terms']
       .forEach((id) => { document.getElementById(id).disabled = true; });
     document.querySelectorAll('input[name="pay-method"]').forEach((box) => { box.disabled = true; });
+    document.querySelectorAll('.clause-chip').forEach((chip) => { chip.disabled = true; });
   }
+
+  // Délai : un nombre et une unité, assemblés dans le champ caché envoyé au serveur.
+  const delayHidden = document.getElementById('quote-delivery-delay');
+  const delayValue = document.getElementById('delay-value');
+  const delayUnit = document.getElementById('delay-unit');
+
+  function syncDelay() {
+    const number = delayValue.value.trim();
+    delayHidden.value = number ? `${number} ${delayUnit.value}` : '';
+  }
+  delayValue.addEventListener('input', syncDelay);
+  // Changer seulement l'unité ne doit pas effacer un ancien délai saisi à la main.
+  delayUnit.addEventListener('change', () => { if (delayValue.value.trim()) syncDelay(); });
+
+  function loadDelay(text) {
+    delayHidden.value = text || '';
+    const match = (text || '').match(/^(\d+) (jours ouvrés|semaines|mois)$/);
+    if (match) {
+      delayValue.value = match[1];
+      delayUnit.value = match[2];
+    } else {
+      delayValue.value = '';
+      delayValue.placeholder = text ? `Actuel : ${text}` : 'Ex : 3';
+    }
+  }
+
+  // Échéancier : un clic remplit la phrase des précisions de paiement.
+  document.querySelectorAll('.clause-chip[data-schedule]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.getElementById('quote-payment-terms').value = chip.dataset.schedule;
+    });
+  });
+
+  // Réserves : un clic ajoute la phrase au texte, sans doublon.
+  document.querySelectorAll('.clause-chip[data-text]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const field = document.getElementById('quote-terms');
+      const clause = chip.dataset.text;
+      if (field.value.includes(clause)) return;
+      field.value = (field.value.trim() ? field.value.trim() + '\n' : '') + clause;
+    });
+  });
+
+  // « Autre » : le champ de saisie libre n'apparaît que si ce type est choisi.
+  const quoteTypeSelect = document.getElementById('quote-type');
+  const customTypeInput = document.getElementById('quote-custom-type');
+  function refreshCustomType() {
+    customTypeInput.style.display = quoteTypeSelect.value === 'autre' ? '' : 'none';
+  }
+  quoteTypeSelect.addEventListener('change', () => {
+    refreshCustomType();
+    if (quoteTypeSelect.value === 'autre') customTypeInput.focus();
+  });
+  refreshCustomType();
 
   function readConditions() {
     const text = (id) => document.getElementById(id).value.trim() || null;
@@ -517,9 +598,11 @@
         currentQuoteId = latestQuote.id;
         document.getElementById('quote-currency').value = latestQuote.currency;
         if (latestQuote.type) document.getElementById('quote-type').value = latestQuote.type;
+        customTypeInput.value = latestQuote.custom_type || '';
+        refreshCustomType();
         quoteLines.setQuote(latestQuote, project.name);
         document.getElementById('quote-valid-days').value = latestQuote.valid_days ?? '';
-        document.getElementById('quote-delivery-delay').value = latestQuote.delivery_delay || '';
+        loadDelay(latestQuote.delivery_delay);
         document.getElementById('quote-deposit').value = latestQuote.deposit_percent ?? '';
         document.getElementById('quote-payment-terms').value = latestQuote.payment_terms || '';
         const offered = latestQuote.payment_methods || [];
@@ -567,6 +650,12 @@
       }
     }
 
+    if (quotePayload && quoteTypeSelect.value === 'autre' && !customTypeInput.value.trim()) {
+      setStatus('Erreur : précisez le type de devis.', 'error');
+      customTypeInput.focus();
+      return;
+    }
+
     submitButton.disabled = true;
     submitButton.textContent = 'Enregistrement...';
     setStatus('Mise à jour du client...', 'info');
@@ -592,6 +681,7 @@
           ...readConditions(),
           currency: document.getElementById('quote-currency').value,
           type: document.getElementById('quote-type').value,
+          custom_type: quoteTypeSelect.value === 'autre' ? customTypeInput.value.trim() : null,
         });
       }
 

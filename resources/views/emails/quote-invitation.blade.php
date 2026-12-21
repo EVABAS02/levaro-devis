@@ -17,7 +17,7 @@
                         <td style="padding: 40px 36px;">
                             <div
                                 style="font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #00897B; margin-bottom: 8px;">
-                                {{ \App\Support\QuoteTypes::label($quote->type) }}</div>
+                                {{ \App\Support\QuoteTypes::label($quote->type, $quote->custom_type) }}</div>
                             <h1 style="font-size: 22px; color: #1B1E1D; margin: 0 0 16px 0; font-weight: 700;">Vous avez
                                 reçu un devis</h1>
                             <p style="color: #4A4D4B; font-size: 15px; line-height: 1.6; margin: 0 0 28px 0;">

@@ -55,10 +55,48 @@ class QuoteTypeTest extends TestCase
         $this->assertSame('transport', $quote->fresh()->type);
     }
 
+    public function test_other_type_requires_a_custom_name()
+    {
+        $user = User::factory()->create();
+        $project = $this->projectFor($user);
+
+        $this->actingAs($user, 'sanctum')
+            ->postJson("/api/projects/{$project->id}/quotes", ['amount' => 100000, 'type' => 'autre'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['custom_type']);
+    }
+
+    public function test_other_type_stores_the_custom_name_and_shows_it()
+    {
+        $user = User::factory()->create();
+        $project = $this->projectFor($user);
+
+        $this->actingAs($user, 'sanctum')
+            ->postJson("/api/projects/{$project->id}/quotes", ['amount' => 100000, 'type' => 'autre', 'custom_type' => 'Location de salle'])
+            ->assertStatus(201)
+            ->assertJson(['type' => 'autre', 'custom_type' => 'Location de salle']);
+
+        $this->assertSame('Location de salle', QuoteTypes::label('autre', 'Location de salle'));
+        $this->assertSame('Autre', QuoteTypes::label('autre'));
+    }
+
+    public function test_custom_name_is_cleared_when_type_changes()
+    {
+        $user = User::factory()->create();
+        $project = $this->projectFor($user);
+        $quote = Quote::factory()->create(['project_id' => $project->id, 'type' => 'autre', 'custom_type' => 'Location de salle']);
+
+        $this->actingAs($user, 'sanctum')
+            ->putJson("/api/projects/{$project->id}/quotes/{$quote->id}", ['type' => 'transport'])
+            ->assertStatus(200);
+
+        $this->assertNull($quote->fresh()->custom_type);
+    }
+
     public function test_label_falls_back_to_generic_devis()
     {
         $this->assertSame('Devis informatique', QuoteTypes::label('informatique'));
         $this->assertSame('Devis', QuoteTypes::label(null));
-        $this->assertCount(30, QuoteTypes::keys());
+        $this->assertCount(31, QuoteTypes::keys());
     }
 }

@@ -96,7 +96,8 @@
 
 <body>
     <div class="card">
-        <p class="label">{{ \App\Support\QuoteTypes::label($quote?->type) }} · {{ $invitation->project->name }}</p>
+        <p class="label">{{ \App\Support\QuoteTypes::label($quote?->type, $quote?->custom_type) }} ·
+            {{ $invitation->project->name }}</p>
         <h1>{{ $invitation->project->user->name }} vous a envoyé un devis</h1>
         <div style="margin:10px 0 4px;">
             @include('partials.issuer', ['user' => $invitation->project->user])
