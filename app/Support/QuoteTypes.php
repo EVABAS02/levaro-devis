@@ -1,102 +1,58 @@
 <?php
 
-namespace Tests\Feature;
+namespace App\Support;
 
-use App\Models\Client;
-use App\Models\Project;
-use App\Models\Quote;
-use App\Models\User;
-use App\Support\QuoteTypes;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
-
-class QuoteTypeTest extends TestCase
+class QuoteTypes
 {
-    use RefreshDatabase;
+    public const OTHER = 'autre';
 
-    private function projectFor(User $user): Project
+    // Liste fermée : la clé est stockée en base, le libellé s'affiche dans les emails et le portail.
+    public const LABELS = [
+        'commercial' => 'Devis commercial',
+        'prestation_services' => 'Devis de prestation de services',
+        'travaux' => 'Devis de travaux',
+        'informatique' => 'Devis informatique',
+        'maintenance' => 'Devis de maintenance',
+        'fournitures' => 'Devis de fournitures',
+        'transport' => 'Devis de transport',
+        'evenementiel' => 'Devis événementiel',
+        'consulting' => 'Devis de consulting',
+        'formation' => 'Devis de formation',
+        'location' => 'Devis de location',
+        'communication' => 'Devis de communication',
+        'restauration' => 'Devis de restauration',
+        'industriel' => 'Devis industriel',
+        'multi_prestations' => 'Devis multi-prestations',
+        'developpement_web' => 'Devis de développement web',
+        'design' => 'Devis de design et graphisme',
+        'photo_video' => 'Devis photo et vidéo',
+        'marketing' => 'Devis de marketing digital',
+        'architecture' => "Devis d'architecture",
+        'plomberie_electricite' => 'Devis de plomberie et électricité',
+        'renovation' => 'Devis de rénovation et peinture',
+        'nettoyage' => 'Devis de nettoyage',
+        'securite' => 'Devis de sécurité et gardiennage',
+        'agricole' => 'Devis agricole',
+        'traduction' => 'Devis de traduction',
+        'juridique_comptable' => 'Devis juridique et comptable',
+        'impression' => "Devis d'impression",
+        'import_export' => "Devis d'import-export",
+        'equipement' => "Devis d'équipement et de matériel",
+        self::OTHER => 'Autre',
+    ];
+
+    public static function keys(): array
     {
-        $client = Client::factory()->create(['user_id' => $user->id]);
-
-        return Project::factory()->create(['user_id' => $user->id, 'client_id' => $client->id]);
+        return array_keys(self::LABELS);
     }
 
-    public function test_quote_can_be_created_with_a_known_type()
+    // Libellé affiché au client. Pour « Autre », c'est le type saisi à la main.
+    public static function label(?string $key, ?string $customType = null): string
     {
-        $user = User::factory()->create();
-        $project = $this->projectFor($user);
+        if ($key === self::OTHER && trim((string) $customType) !== '') {
+            return trim($customType);
+        }
 
-        $this->actingAs($user, 'sanctum')
-            ->postJson("/api/projects/{$project->id}/quotes", ['amount' => 100000, 'type' => 'informatique'])
-            ->assertStatus(201)
-            ->assertJson(['type' => 'informatique']);
-    }
-
-    public function test_unknown_quote_type_is_refused()
-    {
-        $user = User::factory()->create();
-        $project = $this->projectFor($user);
-
-        $this->actingAs($user, 'sanctum')
-            ->postJson("/api/projects/{$project->id}/quotes", ['amount' => 100000, 'type' => 'inconnu'])
-            ->assertStatus(422);
-    }
-
-    public function test_quote_type_can_be_changed()
-    {
-        $user = User::factory()->create();
-        $project = $this->projectFor($user);
-        $quote = Quote::factory()->create(['project_id' => $project->id, 'type' => 'travaux']);
-
-        $this->actingAs($user, 'sanctum')
-            ->putJson("/api/projects/{$project->id}/quotes/{$quote->id}", ['type' => 'transport'])
-            ->assertStatus(200);
-
-        $this->assertSame('transport', $quote->fresh()->type);
-    }
-
-    public function test_other_type_requires_a_custom_name()
-    {
-        $user = User::factory()->create();
-        $project = $this->projectFor($user);
-
-        $this->actingAs($user, 'sanctum')
-            ->postJson("/api/projects/{$project->id}/quotes", ['amount' => 100000, 'type' => 'autre'])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['custom_type']);
-    }
-
-    public function test_other_type_stores_the_custom_name_and_shows_it()
-    {
-        $user = User::factory()->create();
-        $project = $this->projectFor($user);
-
-        $this->actingAs($user, 'sanctum')
-            ->postJson("/api/projects/{$project->id}/quotes", ['amount' => 100000, 'type' => 'autre', 'custom_type' => 'Location de salle'])
-            ->assertStatus(201)
-            ->assertJson(['type' => 'autre', 'custom_type' => 'Location de salle']);
-
-        $this->assertSame('Location de salle', QuoteTypes::label('autre', 'Location de salle'));
-        $this->assertSame('Autre', QuoteTypes::label('autre'));
-    }
-
-    public function test_custom_name_is_cleared_when_type_changes()
-    {
-        $user = User::factory()->create();
-        $project = $this->projectFor($user);
-        $quote = Quote::factory()->create(['project_id' => $project->id, 'type' => 'autre', 'custom_type' => 'Location de salle']);
-
-        $this->actingAs($user, 'sanctum')
-            ->putJson("/api/projects/{$project->id}/quotes/{$quote->id}", ['type' => 'transport'])
-            ->assertStatus(200);
-
-        $this->assertNull($quote->fresh()->custom_type);
-    }
-
-    public function test_label_falls_back_to_generic_devis()
-    {
-        $this->assertSame('Devis informatique', QuoteTypes::label('informatique'));
-        $this->assertSame('Devis', QuoteTypes::label(null));
-        $this->assertCount(31, QuoteTypes::keys());
+        return self::LABELS[$key] ?? 'Devis';
     }
 }
