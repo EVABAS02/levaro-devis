@@ -31,8 +31,14 @@ class QuoteController extends Controller
             'amount' => ['required_without:items', 'numeric', 'min:0'],
             'currency' => ['nullable', 'string', 'size:3'],
             'type' => ['nullable', Rule::in(QuoteTypes::keys())],
+            'custom_type' => ['nullable', 'string', 'max:80', 'required_if:type,' . QuoteTypes::OTHER],
             ...$this->detailRules(),
         ]);
+
+        // Le type saisi à la main n'a de sens que pour « Autre ».
+        if (array_key_exists('type', $validated) && $validated['type'] !== QuoteTypes::OTHER) {
+            $validated['custom_type'] = null;
+        }
 
         $items = $validated['items'] ?? null;
         unset($validated['items']);
@@ -102,8 +108,14 @@ class QuoteController extends Controller
             'amount' => ['sometimes', 'numeric', 'min:0'],
             'currency' => ['nullable', 'string', 'size:3'],
             'type' => ['nullable', Rule::in(QuoteTypes::keys())],
+            'custom_type' => ['nullable', 'string', 'max:80', 'required_if:type,' . QuoteTypes::OTHER],
             ...$this->detailRules(),
         ]);
+
+        // Le type saisi à la main n'a de sens que pour « Autre ».
+        if (array_key_exists('type', $validated) && $validated['type'] !== QuoteTypes::OTHER) {
+            $validated['custom_type'] = null;
+        }
 
         $items = $validated['items'] ?? null;
         unset($validated['items']);
