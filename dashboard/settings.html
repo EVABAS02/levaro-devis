@@ -6,7 +6,7 @@
 <title>Levaro — Ma marque</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/src/input.css">
 </head>
 <body>
@@ -22,7 +22,7 @@
 
   <div class="form-card">
     <h1 class="logo" style="margin-bottom: 8px;">Ma marque</h1>
-    <p style="color:#8A8D8B; font-size:14px; margin-bottom:24px;">Ces informations remplacent "Levaro" sur vos factures et votre portail client.</p>
+    <p style="color:var(--text-muted); font-size:16px; margin-bottom:24px;">Ces informations remplacent "Levaro" sur vos factures et votre portail client.</p>
 
     <form id="branding-form">
       <div class="form-group">
@@ -53,17 +53,17 @@
       <div class="form-group">
         <label for="payment-details">Coordonnées de paiement</label>
         <textarea id="payment-details" maxlength="500" placeholder="Ex : Mobile Money : +229 ... / Banque : ..."></textarea>
-        <p style="font-size:12px; color:#8A8D8B; margin-top:6px;">Ces informations figurent sur vos devis et vos factures. Tous les champs sont facultatifs.</p>
+        <p style="font-size:14px; color:var(--text-muted); margin-top:6px;">Ces informations figurent sur vos devis et vos factures. Tous les champs sont facultatifs.</p>
       </div>
 
       <div class="form-group">
         <label for="logo-file">Votre logo</label>
         <input type="file" id="logo-file" accept="image/png,image/jpeg">
-        <p style="font-size:12px; color:#8A8D8B; margin-top:6px;">PNG ou JPG, 2 Mo maximum.</p>
+        <p style="font-size:14px; color:var(--text-muted); margin-top:6px;">PNG ou JPG, 2 Mo maximum.</p>
       </div>
 
       <div id="logo-preview" style="display:none; margin-bottom:20px;">
-        <p style="font-size:12px; color:#8A8D8B; margin-bottom:8px;">Aperçu :</p>
+        <p style="font-size:14px; color:var(--text-muted); margin-bottom:8px;">Aperçu :</p>
         <img id="logo-preview-img" src="" style="max-height:60px; border-radius:8px;">
       </div>
 

@@ -68,7 +68,7 @@ Les tests vérifient notamment qu'un utilisateur ne peut pas lire ni modifier le
 
 ## API
 
-Toutes les routes sont sous `/api`. Après `POST /api/register` ou `POST /api/login`, envoie le jeton reçu dans l'en-tête `Authorization: Bearer <jeton>`.
+Toutes les routes sont sous `/api`. Après `POST /api/register` ou `POST /api/login`, envoie le jeton reçu dans l'en-tête `Authorization: Bearer <jeton>`. Un jeton expire au bout de 7 jours.
 
 | Route | Rôle |
 |---|---|
@@ -106,6 +106,8 @@ firebase deploy --only hosting:dashboard
 ```
 
 Pour que le navigateur accepte les appels vers l'API, l'adresse de chaque front doit figurer dans `allowed_origins` de `config/cors.php`.
+
+Les en-têtes de sécurité du tableau de bord (dont la politique de contenu) sont dans `dashboard/firebase.json`. Si une page appelle un nouveau domaine (API, images, polices), ajoute-le à la directive correspondante, sinon le navigateur le bloquera.
 
 ## Sécurité
 
