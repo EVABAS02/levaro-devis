@@ -149,6 +149,7 @@
   }
 
   .swatches {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
@@ -157,6 +158,10 @@
 
   .swatches input {
     position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
     opacity: 0;
     pointer-events: none;
   }
@@ -231,12 +236,12 @@
   .status-output.success { border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0; }
   .status-output.error { border-color: rgba(248, 113, 113, 0.55); color: #fecaca; }
     .pay-options { display: flex; flex-wrap: wrap; gap: 8px; }
-    .form-group .pay-option { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; padding: 8px 14px; border: 1.5px solid #E2E8F0; border-radius: 50px; background: #F8FAFC; font-size: 13px; font-weight: 500; cursor: pointer; }
+    .form-group .pay-option { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; padding: 8px 14px; min-height: 44px; border: 1.5px solid #E2E8F0; border-radius: 50px; background: #F8FAFC; font-size: 16px; font-weight: 500; cursor: pointer; }
     .form-group .pay-option input { width: auto; padding: 0; margin: 0; border-radius: 4px; box-shadow: none; }
     .form-group .pay-option:has(input:checked) { border-color: var(--accent, #FF6B00); background: #FFF3EA; }
     .delay-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
     .clause-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .clause-chip { padding: 6px 12px; border: 1.5px dashed #CBD5E1; border-radius: 50px; background: #fff; font: inherit; font-size: 12px; font-weight: 600; color: #475569; cursor: pointer; }
+    .clause-chip { padding: 6px 16px; min-height: 44px; border: 1.5px dashed #CBD5E1; border-radius: 50px; background: #fff; font: inherit; font-size: 16px; font-weight: 600; color: #475569; cursor: pointer; }
     .clause-chip:hover:not(:disabled) { border-color: #FF6B00; color: #FF6B00; }
     .clause-chip:disabled { opacity: .5; cursor: not-allowed; }
 </style>
