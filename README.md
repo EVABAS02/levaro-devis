@@ -10,7 +10,8 @@ Le freelance prépare le devis dans son tableau de bord. Le client reçoit un em
 |---|---|
 | `app/`, `routes/`, `database/` | API Laravel 13 (authentification par jetons Sanctum) |
 | `resources/views/portal/` | Portail client : page du devis, acceptation, refus |
-| `resources/views/emails/` | Emails : invitation, facture, devis refusé |
+| `resources/views/emails/` | Emails : invitation, facture (résumé avec lien), devis refusé |
+| `resources/views/invoices/` | Facture complète au format A4 (page en ligne et PDF) |
 | `dashboard/` | Tableau de bord du freelance (pages HTML, Tailwind CSS, Vite), hébergé sur Firebase Hosting |
 | `landing/` | Page de présentation du produit, hébergée sur Firebase Hosting |
 | `tests/` | Tests automatisés (isolation entre utilisateurs, acceptation d'un devis) |
@@ -91,6 +92,8 @@ Moyens de paiement : `payment_methods` (liste fermée, voir `App\Support\Payment
 Le client confirme l'acceptation en saisissant son nom (« Bon pour accord »), enregistré dans `accepted_by_name`. Ce nom constitue une trace, pas une signature électronique au sens légal. Les mentions obligatoires d'un devis varient selon le pays, à faire valider par un comptable.
 
 Le portail client utilise des liens signés : `/portal/{invitation}`, avec les actions `accept` et `decline`. La facture a aussi une page en ligne, `/facture/{facture}`, ouverte par un lien signé valable 90 jours (chaque renvoi en génère un nouveau), avec un bouton d'impression ou d'enregistrement en PDF.
+
+Facture : l'email n'est qu'un résumé (montant, échéance, règlement, bouton). La facture complète est la page `/facture/{facture}`, mise en page pour une feuille A4 (`resources/views/invoices/show.blade.php`) : la couleur du projet (`App\Support\InvoiceColors`) pilote le bandeau, l'en-tête du tableau et le total, et le texte posé dessus est blanc ou foncé selon le contraste. L'échéance (`due_date`) est fixée à 30 jours à l'acceptation (`Invoice::DUE_DAYS`) ; une facture plus ancienne, sans échéance enregistrée, est calculée à partir de sa date d'envoi. Le client peut avoir une adresse (`address`, facultative), affichée sur la facture avec son téléphone.
 
 ## Déploiement
 
