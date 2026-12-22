@@ -211,7 +211,7 @@ class QuoteConditionsTest extends TestCase
         $this->assertSame('pending', $project->quotes()->first()->status);
     }
 
-    public function test_chosen_method_is_stored_and_shown_on_invoice()
+    public function test_chosen_method_is_stored_and_shown_on_invoice_page_and_email()
     {
         Http::fake(['api.brevo.com/*' => Http::response(['messageId' => 'test'], 201)]);
 
@@ -225,8 +225,10 @@ class QuoteConditionsTest extends TestCase
         $quote = $project->quotes()->first();
         $this->assertSame('Espèces', $quote->chosen_payment_method);
 
-        $html = preg_replace('/\s+/', ' ', view('emails.invoice', ['invoice' => $quote->invoice])->render());
-        $this->assertStringContainsString('Moyen de paiement choisi : Espèces', $html);
+        foreach (['invoices.show', 'emails.invoice'] as $template) {
+            $html = preg_replace('/\s+/', ' ', view($template, ['invoice' => $quote->invoice])->render());
+            $this->assertStringContainsString('Moyen de paiement choisi : Espèces', $html);
+        }
     }
 
     public function test_portal_lists_offered_methods()

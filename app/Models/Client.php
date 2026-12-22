@@ -11,7 +11,7 @@ class Client extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['user_id', 'name', 'email', 'phone', 'company'];
+    protected $fillable = ['user_id', 'name', 'email', 'phone', 'address', 'company'];
 
     public function user(): BelongsTo
     {

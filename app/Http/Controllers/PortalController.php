@@ -31,7 +31,7 @@ class PortalController extends Controller
     /** Page de la facture, ouverte depuis le lien signé de l'email. */
     public function invoice(Request $request, Invoice $invoice)
     {
-        return view('emails.invoice', ['invoice' => $invoice, 'asPage' => true]);
+        return view('invoices.show', ['invoice' => $invoice]);
     }
 
     public function accept(Request $request, Invitation $invitation)
@@ -95,6 +95,7 @@ class PortalController extends Controller
                 'currency' => $quote->currency,
                 'status' => 'sent',
                 'sent_at' => now(),
+                'due_date' => now()->addDays(Invoice::DUE_DAYS)->toDateString(),
             ]);
 
             app(InvoiceSender::class)->send($invoice);

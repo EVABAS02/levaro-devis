@@ -166,7 +166,7 @@ class QuoteItemsTest extends TestCase
             ->assertStatus(403);
     }
 
-    public function test_invoice_email_shows_the_lines_and_the_total()
+    public function test_invoice_page_shows_the_lines_and_the_total()
     {
         Mail::fake();
 
@@ -193,7 +193,7 @@ class QuoteItemsTest extends TestCase
         $this->assertEquals(531000, $invoice->amount);
 
         // Espaces et retours à la ligne normalisés : un formateur de code peut couper le texte du HTML sans changer l'affichage.
-        $html = preg_replace('/\s+/', ' ', view('emails.invoice', ['invoice' => $invoice])->render());
+        $html = preg_replace('/\s+/', ' ', view('invoices.show', ['invoice' => $invoice])->render());
         $this->assertStringContainsString('Design', $html);
         $this->assertStringContainsString('Logo', $html);
         $this->assertStringContainsString('Remise (10 %)', $html);
@@ -201,14 +201,14 @@ class QuoteItemsTest extends TestCase
         $this->assertStringContainsString('531 000', $html);
     }
 
-    public function test_invoice_email_of_a_simple_quote_still_renders()
+    public function test_invoice_page_of_a_simple_quote_still_renders()
     {
         $user = User::factory()->create();
         $project = $this->projectFor($user);
         $quote = Quote::factory()->create(['project_id' => $project->id, 'amount' => 150000]);
         $invoice = $quote->invoice()->create(['reference' => 'FAC-2026-0001', 'amount' => 150000, 'currency' => 'XOF', 'status' => 'sent']);
 
-        $html = view('emails.invoice', ['invoice' => $invoice])->render();
+        $html = view('invoices.show', ['invoice' => $invoice])->render();
 
         $this->assertStringContainsString($project->name, $html);
         $this->assertStringContainsString('150 000', $html);

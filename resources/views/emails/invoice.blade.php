@@ -1,181 +1,124 @@
+{{-- Email de facture : un résumé et un bouton vers la facture complète (invoices.show).
+     Les messageries n'acceptent que des mises en page simples, la facture A4 est donc sur la page en ligne.
+     Variables : $invoice, $onlineUrl (lien signé, facultatif). --}}
+@php
+    $quote = $invoice->quote;
+    $project = $quote->project;
+    $client = $project->client;
+    $owner = $project->user;
+    $colors = \App\Support\InvoiceColors::shades($project->color);
+    $filled = fn($value) => trim((string) $value) !== '';
+    $companyName = $owner->company_name ?: $owner->name;
+    $dueOn = $invoice->dueOn();
+    $label = 'margin:0 0 4px; font-size:12px; color:#5B6472; text-transform:uppercase; letter-spacing:0.04em;';
+@endphp
 <!DOCTYPE html>
-<html>
+<html lang="fr">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Facture {{ $invoice->reference }}</title>
-    <style>
-        * {
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-        }
-
-        @media print {
-            .no-print {
-                display: none !important;
-            }
-        }
-    </style>
 </head>
-
-@php $colors = \App\Support\InvoiceColors::shades($invoice->quote->project->color); @endphp
 
 <body style="margin:0; padding:0; background:#F5F0E6; font-family: 'Helvetica Neue', Arial, sans-serif;">
 
-    @if ($asPage ?? false)
-        <div class="no-print" style="text-align:center; padding:20px 16px 0;">
-            <button type="button" onclick="window.print()"
-                style="background:{{ $colors['main'] }}; color:#FFFFFF; border:0; border-radius:10px; padding:12px 22px; font-size:14px; font-weight:bold; cursor:pointer;">
-                Imprimer ou enregistrer en PDF
-            </button>
-        </div>
-    @endif
-
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-        style="background:#F5F0E6; padding:32px 16px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0E6; padding:32px 16px;">
         <tr>
             <td align="center">
 
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
                     style="max-width:600px; background:#FFFFFF; border-radius:16px; overflow:hidden;">
-                    <!-- En-tête -->
+
+                    <!-- Bandeau -->
                     <tr>
                         <td style="background:{{ $colors['main'] }}; padding:28px 36px;">
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                                 <tr>
                                     <td>
-                                        @if ($invoice->quote->project->user->logo_url)
-                                            <img src="{{ $invoice->quote->project->user->logo_url }}" alt="Logo"
-                                                style="max-height:32px; display:block;">
-                                        @else
-                                            <span
-                                                style="font-size:20px; font-weight:bold; color:#FFFFFF;">{{ $invoice->quote->project->user->company_name ?? $invoice->quote->project->user->name }}</span>
-                                        @endif
+                                        <span
+                                            style="font-size:20px; font-weight:bold; color:{{ $colors['onMain'] }};">{{ $companyName }}</span>
                                     </td>
                                     <td align="right"
-                                        style="font-size:12px; color:{{ $colors['label'] }}; text-transform:uppercase; letter-spacing:0.05em;">
+                                        style="font-size:13px; font-weight:bold; color:{{ $colors['onMain'] }}; text-transform:uppercase; letter-spacing:0.08em;">
                                         Facture</td>
                                 </tr>
                             </table>
                         </td>
                     </tr>
 
-                    <!-- Référence + date -->
+                    <!-- Message -->
                     <tr>
                         <td style="padding:28px 36px 0;">
-                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                                <tr>
-                                    <td>
-                                        <p
-                                            style="margin:0; font-size:12px; color:#8A8D8B; text-transform:uppercase; letter-spacing:0.04em;">
-                                            Référence</p>
-                                        <p style="margin:4px 0 0; font-size:16px; font-weight:bold; color:#1B1E1D;">
-                                            {{ $invoice->reference }}</p>
-                                    </td>
-                                    <td align="right">
-                                        <p
-                                            style="margin:0; font-size:12px; color:#8A8D8B; text-transform:uppercase; letter-spacing:0.04em;">
-                                            Date</p>
-                                        <p style="margin:4px 0 0; font-size:16px; color:#1B1E1D;">
-                                            {{ $invoice->sent_at?->format('d/m/Y') ?? now()->format('d/m/Y') }}</p>
-                                    </td>
-                                </tr>
-                            </table>
+                            <p style="margin:0 0 12px; font-size:15px; color:#1B1E1D;">Bonjour {{ $client->name }},</p>
+                            <p style="margin:0; font-size:14px; color:#4A4D4B; line-height:1.6;">
+                                Voici votre facture <strong>{{ $invoice->reference }}</strong> pour le projet
+                                « {{ $project->name }} ».</p>
                         </td>
                     </tr>
 
-                    <!-- Bloc Émis par / Facturé à -->
-                    <tr>
-                        <td style="padding:24px 36px 0;">
-                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                                <tr>
-                                    <td width="50%" style="vertical-align:top; padding-right:12px;">
-                                        <p
-                                            style="margin:0 0 6px; font-size:12px; color:#8A8D8B; text-transform:uppercase; letter-spacing:0.04em;">
-                                            Émis par</p>
-                                        @include('partials.issuer', [
-                                            'user' => $invoice->quote->project->user,
-                                        ])
-                                    </td>
-                                    <td width="50%" style="vertical-align:top;">
-                                        <p
-                                            style="margin:0 0 6px; font-size:12px; color:#8A8D8B; text-transform:uppercase; letter-spacing:0.04em;">
-                                            Facturé à</p>
-                                        <p style="margin:0; font-size:14px; color:#1B1E1D; font-weight:bold;">
-                                            {{ $invoice->quote->project->client->name }}</p>
-                                        <p style="margin:2px 0 0; font-size:13px; color:#4A4D4B; word-break:break-all;">
-                                            {{ $invoice->quote->project->client->email }}</p>
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
-
-                    <!-- Tableau de détail -->
-                    <tr>
-                        <td style="padding:28px 36px 0;">
-                            @include('partials.quote-lines', [
-                                'quote' => $invoice->quote->loadMissing('items'),
-                                'colors' => $colors,
-                                'fallbackLabel' => $invoice->quote->project->name,
-                            ])
-                        </td>
-                    </tr>
-
-                    <!-- Total -->
+                    <!-- Montant et échéance -->
                     <tr>
                         <td style="padding:20px 36px 0;">
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
                                 style="background:{{ $colors['tint'] }}; border-radius:12px;">
                                 <tr>
-                                    <td
-                                        style="padding:18px 20px; font-size:14px; color:{{ $colors['main'] }}; font-weight:bold;">
-                                        Total à payer</td>
-                                    <td align="right"
-                                        style="padding:18px 20px; font-size:24px; color:{{ $colors['main'] }}; font-weight:bold;">
-                                        {{ number_format($invoice->amount, 0, ',', ' ') }} {{ $invoice->currency }}
+                                    <td style="padding:18px 20px;">
+                                        <p
+                                            style="margin:0 0 4px; font-size:12px; color:{{ $colors['ink'] }}; text-transform:uppercase; letter-spacing:0.04em;">
+                                            Total à payer</p>
+                                        <p
+                                            style="margin:0; font-size:26px; color:{{ $colors['ink'] }}; font-weight:bold;">
+                                            {{ number_format($invoice->amount, 0, ',', ' ') }}
+                                            {{ $invoice->currency }}
+                                        </p>
+                                        <p style="margin:6px 0 0; font-size:13px; color:{{ $colors['ink'] }};">À
+                                            régler avant le {{ $dueOn->format('d/m/Y') }}</p>
                                     </td>
                                 </tr>
                             </table>
                         </td>
                     </tr>
 
-                    @if (trim((string) $invoice->quote->project->user->payment_details) !== '' || $invoice->quote->chosen_payment_method)
+                    @if ($filled($owner->payment_details) || $quote->chosen_payment_method)
                         <!-- Règlement -->
                         <tr>
                             <td style="padding:20px 36px 0;">
-                                <p
-                                    style="margin:0 0 4px; font-size:12px; color:#8A8D8B; text-transform:uppercase; letter-spacing:0.04em;">
-                                    Règlement</p>
-                                @if ($invoice->quote->chosen_payment_method)
+                                <p style="{{ $label }}">Règlement</p>
+                                @if ($quote->chosen_payment_method)
                                     <p style="margin:0 0 6px; font-size:13px; color:#4A4D4B; line-height:1.6;">
-                                        Moyen de paiement choisi : {{ $invoice->quote->chosen_payment_method }}</p>
+                                        Moyen de paiement choisi : {{ $quote->chosen_payment_method }}</p>
                                 @endif
-                                @if (trim((string) $invoice->quote->project->user->payment_details) !== '')
+                                @if ($filled($owner->payment_details))
                                     <p
                                         style="margin:0; font-size:13px; color:#4A4D4B; line-height:1.6; white-space:pre-line;">
-                                        {{ $invoice->quote->project->user->payment_details }}</p>
+                                        {{ $owner->payment_details }}</p>
                                 @endif
                             </td>
                         </tr>
                     @endif
 
-                    <!-- Footer -->
+                    @if (!empty($onlineUrl))
+                        <!-- Bouton -->
+                        <tr>
+                            <td align="center" style="padding:28px 36px 0;">
+                                <a href="{{ $onlineUrl }}"
+                                    style="display:inline-block; padding:14px 28px; background:{{ $colors['main'] }}; color:{{ $colors['onMain'] }}; font-size:15px; font-weight:bold; text-decoration:none; border-radius:10px;">Voir
+                                    la facture en ligne</a>
+                                <p style="margin:12px 0 0; font-size:12px; color:#5B6472;">Vous pourrez l'imprimer ou
+                                    l'enregistrer en PDF depuis cette page. Le lien reste valable
+                                    {{ \App\Services\InvoiceSender::LINK_DAYS }} jours.</p>
+                            </td>
+                        </tr>
+                    @endif
+
+                    <!-- Pied -->
                     <tr>
                         <td style="padding:28px 36px 32px;">
-                            @if (!empty($onlineUrl))
-                                <p style="margin:0 0 16px; text-align:center;">
-                                    <a href="{{ $onlineUrl }}"
-                                        style="font-size:13px; color:{{ $colors['main'] }}; font-weight:bold;">Voir la
-                                        facture en ligne (impression ou PDF)</a>
-                                </p>
-                            @endif
-                            <p style="margin:0; font-size:13px; color:#8A8D8B; text-align:center;">Merci pour votre
+                            <p style="margin:0; font-size:13px; color:#5B6472; text-align:center;">Merci pour votre
                                 confiance.</p>
-                            <p style="margin:6px 0 0; font-size:12px; color:#B4B2A9; text-align:center;">
-                                {{ $invoice->quote->project->user->company_name ?? $invoice->quote->project->user->name }}
-                            </p>
+                            <p style="margin:6px 0 0; font-size:12px; color:#5B6472; text-align:center;">
+                                {{ $companyName }}</p>
                         </td>
                     </tr>
 
