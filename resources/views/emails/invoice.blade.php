@@ -90,9 +90,8 @@
                                         Moyen de paiement choisi : {{ $quote->chosen_payment_method }}</p>
                                 @endif
                                 @if ($filled($owner->payment_details))
-                                    <p
-                                        style="margin:0; font-size:13px; color:#4A4D4B; line-height:1.6; white-space:pre-line;">
-                                        {{ $owner->payment_details }}</p>
+                                    <p style="margin:0; font-size:13px; color:#4A4D4B; line-height:1.6;">
+                                        {!! nl2br(e($owner->payment_details)) !!}</p>
                                 @endif
                             </td>
                         </tr>

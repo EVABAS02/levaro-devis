@@ -345,6 +345,8 @@
         }
 
         .accepted {
+            margin-top: 2px;
+            font-size: 12px;
             color: #4A4D4B;
         }
 
@@ -352,6 +354,34 @@
             width: 240px;
             padding-top: 44px;
             border-bottom: 1px solid var(--muted);
+        }
+
+        .sign-col {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sign-client {
+            flex: 1;
+            max-width: 300px;
+        }
+
+        .sign-issuer {
+            margin-left: auto;
+        }
+
+        .sign-box.has-image {
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            height: 72px;
+            padding-top: 0;
+        }
+
+        .sign-box img {
+            display: block;
+            max-width: 100%;
+            max-height: 68px;
         }
 
         .sign-caption {
@@ -453,6 +483,10 @@
                 flex-direction: column;
                 align-items: flex-start;
             }
+
+            .sign-issuer {
+                margin-left: 0;
+            }
         }
 
         @media print {
@@ -471,6 +505,50 @@
                 min-height: 296mm;
                 margin: 0;
                 box-shadow: none;
+            }
+
+            /* Espacements réduits à l'impression : une facture courante tient sur une seule page A4. */
+            .band {
+                padding-top: 16px;
+                padding-bottom: 16px;
+            }
+
+            .meta {
+                padding-top: 10px;
+                padding-bottom: 10px;
+            }
+
+            .parties,
+            .lines-wrap,
+            .info {
+                padding-top: 12px;
+            }
+
+            .lines td {
+                padding-top: 6px;
+                padding-bottom: 6px;
+            }
+
+            .signature-row {
+                padding-top: 12px;
+            }
+
+            .sign-box {
+                padding-top: 28px;
+            }
+
+            .sign-box.has-image {
+                height: 48px;
+                padding-top: 0;
+            }
+
+            .sign-box img {
+                max-height: 44px;
+            }
+
+            .thanks {
+                margin-top: 8px;
+                padding-bottom: 10px;
             }
         }
 
@@ -632,17 +710,24 @@
 
         <div class="closing">
             <section class="signature-row">
-                <p class="accepted">
-                    @if ($filled($quote->accepted_by_name))
-                        Devis accepté par {{ $quote->accepted_by_name }}
-                        @if ($quote->responded_at)
-                            le {{ $quote->responded_at->format('d/m/Y') }}
+                @if ($filled($quote->accepted_by_name))
+                    <div class="sign-col sign-client">
+                        @if ($filled($quote->accepted_signature))
+                            <div class="sign-box has-image"><img src="{{ $quote->accepted_signature }}"
+                                    alt="Signature du client"></div>
+                            <p class="sign-caption">Signature du client</p>
                         @endif
-                        (bon pour accord).
-                    @endif
-                </p>
-                <div>
-                    <div class="sign-box"></div>
+                        <p class="accepted">Devis accepté par {{ $quote->accepted_by_name }}@if ($quote->responded_at)
+                                le {{ $quote->responded_at->format('d/m/Y') }}
+                            @endif (bon pour accord).</p>
+                    </div>
+                @endif
+                <div class="sign-col sign-issuer">
+                    <div class="sign-box @if ($filled($owner->signature)) has-image @endif">
+                        @if ($filled($owner->signature))
+                            <img src="{{ $owner->signature }}" alt="Signature de l'émetteur">
+                        @endif
+                    </div>
                     <p class="sign-caption">Signature de l'émetteur</p>
                 </div>
             </section>

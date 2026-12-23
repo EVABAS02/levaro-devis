@@ -67,6 +67,31 @@
         <img id="logo-preview-img" src="" style="max-height:60px; border-radius:8px;">
       </div>
 
+      <div class="form-group">
+        <p id="signature-title" style="font-size:16px; font-weight:700; margin:0 0 8px 4px; color:var(--navy-light);">Votre signature</p>
+        <p style="font-size:14px; color:var(--text-muted); margin:0 0 10px 4px;">Dessinée une seule fois, elle apparaît sur vos factures à la place de la ligne « Signature de l'émetteur ».</p>
+
+        <div id="signature-saved" style="display:none; margin-bottom:12px;">
+          <img id="signature-saved-img" alt="Aperçu de votre signature" style="display:block; max-width:300px; max-height:110px; padding:8px; background:#FFFFFF; border:2px solid #E2E8F0; border-radius:12px;">
+        </div>
+
+        <div id="signature-actions" style="display:flex; flex-wrap:wrap; gap:12px;">
+          <button type="button" class="btn-secondary" id="signature-open">Dessiner ma signature</button>
+          <button type="button" class="btn-secondary" id="signature-remove" style="display:none;">Supprimer</button>
+        </div>
+
+        <div id="signature-editor" style="display:none;" aria-labelledby="signature-title" role="group">
+          <canvas id="signature-canvas" width="600" height="200" role="img" aria-label="Zone de signature : dessinez avec le doigt ou la souris"
+            style="display:block; width:100%; max-width:480px; height:auto; background:#FFFFFF; border:2px solid #8A97A6; border-radius:12px; touch-action:none; cursor:crosshair;"></canvas>
+          <p id="signature-hint" style="font-size:14px; color:var(--text-muted); margin:8px 0 12px 4px;">Dessinez avec le doigt ou la souris, puis validez.</p>
+          <div style="display:flex; flex-wrap:wrap; gap:12px;">
+            <button type="button" class="btn-secondary" id="signature-clear">Effacer</button>
+            <button type="button" class="btn-secondary" id="signature-cancel">Annuler</button>
+            <button type="button" class="btn-primary" id="signature-validate">Valider</button>
+          </div>
+        </div>
+      </div>
+
       <div class="form-actions">
         <button type="submit" class="btn-primary" id="submit-btn">Enregistrer</button>
       </div>
@@ -104,7 +129,103 @@
       document.getElementById('logo-preview').style.display = 'block';
       document.getElementById('logo-preview-img').src = user.logo_url;
     }
+    if (user.has_signature) {
+      const signatureResponse = await fetch(`${API_BASE}/user/signature`, {
+        headers: { 'Authorization': `Bearer ${AUTH_TOKEN}`, 'Accept': 'application/json' },
+      });
+      if (signatureResponse.ok) {
+        savedSignature = (await signatureResponse.json()).signature || '';
+        renderSignature();
+      }
+    }
   }
+
+  // Signature : savedSignature vient du serveur, pendingSignature est un changement pas encore enregistré
+  // (undefined = aucun changement, '' = suppression demandée).
+  let savedSignature = '';
+  let pendingSignature;
+  let signatureDirty = false;
+  const signatureCanvas = document.getElementById('signature-canvas');
+  const signatureContext = signatureCanvas.getContext('2d');
+  signatureContext.lineWidth = 3;
+  signatureContext.lineCap = 'round';
+  signatureContext.lineJoin = 'round';
+  signatureContext.strokeStyle = '#0D1B2A';
+  signatureContext.fillStyle = '#0D1B2A';
+
+  function currentSignature() {
+    return pendingSignature !== undefined ? pendingSignature : savedSignature;
+  }
+
+  function renderSignature() {
+    const value = currentSignature();
+    document.getElementById('signature-saved').style.display = value ? 'block' : 'none';
+    if (value) document.getElementById('signature-saved-img').src = value;
+    document.getElementById('signature-open').textContent = value ? 'Modifier ma signature' : 'Dessiner ma signature';
+    document.getElementById('signature-remove').style.display = value ? 'inline-flex' : 'none';
+  }
+
+  function openSignatureEditor(open) {
+    document.getElementById('signature-editor').style.display = open ? 'block' : 'none';
+    document.getElementById('signature-actions').style.display = open ? 'none' : 'flex';
+    if (open) {
+      signatureContext.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+      signatureDirty = false;
+    }
+  }
+
+  let drawing = false;
+  let lastPoint = null;
+  function signaturePoint(event) {
+    const box = signatureCanvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - box.left) * signatureCanvas.width / box.width,
+      y: (event.clientY - box.top) * signatureCanvas.height / box.height,
+    };
+  }
+  signatureCanvas.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    signatureCanvas.setPointerCapture(event.pointerId);
+    drawing = true;
+    signatureDirty = true;
+    lastPoint = signaturePoint(event);
+    signatureContext.beginPath();
+    signatureContext.arc(lastPoint.x, lastPoint.y, 1.5, 0, Math.PI * 2);
+    signatureContext.fill();
+    document.getElementById('signature-hint').textContent = 'Dessinez avec le doigt ou la souris, puis validez.';
+  });
+  signatureCanvas.addEventListener('pointermove', (event) => {
+    if (!drawing) return;
+    const point = signaturePoint(event);
+    signatureContext.beginPath();
+    signatureContext.moveTo(lastPoint.x, lastPoint.y);
+    signatureContext.lineTo(point.x, point.y);
+    signatureContext.stroke();
+    lastPoint = point;
+  });
+  const stopDrawing = () => { drawing = false; };
+  signatureCanvas.addEventListener('pointerup', stopDrawing);
+  signatureCanvas.addEventListener('pointercancel', stopDrawing);
+
+  document.getElementById('signature-open').addEventListener('click', () => openSignatureEditor(true));
+  document.getElementById('signature-cancel').addEventListener('click', () => openSignatureEditor(false));
+  document.getElementById('signature-clear').addEventListener('click', () => {
+    signatureContext.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+    signatureDirty = false;
+  });
+  document.getElementById('signature-validate').addEventListener('click', () => {
+    if (!signatureDirty) {
+      document.getElementById('signature-hint').textContent = 'Dessinez votre signature dans le cadre avant de valider.';
+      return;
+    }
+    pendingSignature = signatureCanvas.toDataURL('image/png');
+    openSignatureEditor(false);
+    renderSignature();
+  });
+  document.getElementById('signature-remove').addEventListener('click', () => {
+    pendingSignature = '';
+    renderSignature();
+  });
 
   document.getElementById('logo-file').addEventListener('change', (e) => {
     const file = e.target.files[0];
@@ -132,6 +253,7 @@
       }
       const logoFile = document.getElementById('logo-file').files[0];
       if (logoFile) formData.append('logo', logoFile);
+      if (pendingSignature !== undefined) formData.append('signature', pendingSignature);
 
       const response = await fetch(`${API_BASE}/user/branding`, {
         method: 'POST',
@@ -141,6 +263,12 @@
 
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Erreur serveur');
+
+      if (pendingSignature !== undefined) {
+        savedSignature = pendingSignature;
+        pendingSignature = undefined;
+        renderSignature();
+      }
 
       alert('Marque mise à jour.');
     } catch (error) {

@@ -30,7 +30,7 @@ class User extends Authenticatable
         'tax_id',
         'registration_number',
         'payment_details',
-
+        'signature',
     ];
 
     /**
@@ -41,7 +41,16 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'signature',
     ];
+
+    /** Indique si une signature existe, sans renvoyer le dessin lui-même. */
+    protected $appends = ['has_signature'];
+
+    public function getHasSignatureAttribute(): bool
+    {
+        return !empty($this->attributes['signature']);
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -66,3 +75,4 @@ class User extends Authenticatable
         return $this->hasMany(\App\Models\Client::class);
     }
 }
+

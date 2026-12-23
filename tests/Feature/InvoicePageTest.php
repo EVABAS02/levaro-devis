@@ -71,7 +71,7 @@ class InvoicePageTest extends TestCase
 
         $this->post(
             URL::temporarySignedRoute('portal.accept', $invitation->expires_at, ['invitation' => $invitation->id]),
-            ['accepted_by_name' => 'Jean Client']
+            ['accepted_by_name' => 'Jean Client', 'signature' => \Tests\Support\SignatureFixture::png()]
         )->assertStatus(200);
 
         $invoice = $quote->fresh()->invoice;
