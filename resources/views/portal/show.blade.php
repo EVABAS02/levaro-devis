@@ -77,6 +77,36 @@
             border: 1px solid #D3D1C7;
         }
 
+        #signature-canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            background: #FFFFFF;
+            border: 1px solid #8A8D8B;
+            border-radius: 10px;
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        .btn-clear {
+            min-height: 44px;
+            padding: 10px 16px;
+            border: 1px solid #D3D1C7;
+            border-radius: 10px;
+            background: #FFFFFF;
+            color: #1B1E1D;
+            font-family: inherit;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        /* Sur téléphone, le formulaire d'acceptation et le bouton Décliner s'empilent : le cadre de signature a besoin de la largeur. */
+        @media (max-width: 520px) {
+            .actions {
+                flex-direction: column;
+            }
+        }
+
         #decline-form {
             display: none;
             margin-top: 16px;
@@ -119,7 +149,7 @@
 
         @if ($quote->status === 'pending')
             <div class="actions">
-                <form method="POST" action="{{ $acceptUrl }}" style="flex:1;">
+                <form id="accept-form" method="POST" action="{{ $acceptUrl }}" style="flex:1;">
                     @csrf
                     <label for="accepted_by_name" class="label" style="display:block; margin-bottom:6px;">Bon pour
                         accord</label>
@@ -128,7 +158,22 @@
                         style="width:100%; padding:12px; border:1px solid #D3D1C7; border-radius:10px; font-family:inherit; margin-bottom:6px; box-sizing:border-box;">
                     <p style="font-size:12px; color:#8A8D8B; margin:0 0 10px;">En acceptant, vous confirmez votre accord
                         sur ce devis.
-                        Votre nom et la date sont enregistrés.</p>
+                        Votre nom, votre signature et la date sont enregistrés.</p>
+
+                    <p class="label" style="margin:0 0 6px;">Votre signature</p>
+                    <canvas id="signature-canvas" width="600" height="200" role="img"
+                        aria-label="Zone de signature : dessinez avec le doigt ou la souris"></canvas>
+                    <input type="hidden" name="signature" id="signature-input">
+                    <div style="display:flex; align-items:center; gap:12px; margin:8px 0 6px;">
+                        <button type="button" id="signature-clear" class="btn-clear">Effacer</button>
+                        <span style="font-size:14px; color:#5B6472;">Dessinez avec le doigt ou la souris.</span>
+                    </div>
+                    <p id="signature-error" role="alert"
+                        style="display:none; color:#B3261E; font-size:14px; margin:0 0 10px;">
+                        Signez dans le cadre pour accepter le devis.</p>
+                    @error('signature')
+                        <p style="color:#B3261E; font-size:14px; margin:0 0 10px;">{{ $message }}</p>
+                    @enderror
                     @if (!empty($quote->payment_methods))
                         <p class="label" style="margin:0 0 6px;">Votre moyen de paiement</p>
                         <div style="margin-bottom:12px;">
@@ -161,6 +206,81 @@
             <p style="color:#8A8D8B;">Ce devis a déjà été traité.</p>
         @endif
     </div>
+
+    @if ($quote->status === 'pending')
+        <script>
+            // Pavé de signature : dessin au doigt ou à la souris, exporté en PNG transparent.
+            (function() {
+                var canvas = document.getElementById('signature-canvas');
+                var form = document.getElementById('accept-form');
+                if (!canvas || !form) return;
+
+                var ctx = canvas.getContext('2d');
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.strokeStyle = '#0D1B2A';
+                ctx.fillStyle = '#0D1B2A';
+
+                var drawing = false;
+                var dirty = false;
+                var last = null;
+
+                function position(event) {
+                    var box = canvas.getBoundingClientRect();
+                    return {
+                        x: (event.clientX - box.left) * canvas.width / box.width,
+                        y: (event.clientY - box.top) * canvas.height / box.height
+                    };
+                }
+
+                canvas.addEventListener('pointerdown', function(event) {
+                    event.preventDefault();
+                    canvas.setPointerCapture(event.pointerId);
+                    drawing = true;
+                    dirty = true;
+                    last = position(event);
+                    ctx.beginPath();
+                    ctx.arc(last.x, last.y, 1.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    document.getElementById('signature-error').style.display = 'none';
+                });
+
+                canvas.addEventListener('pointermove', function(event) {
+                    if (!drawing) return;
+                    var point = position(event);
+                    ctx.beginPath();
+                    ctx.moveTo(last.x, last.y);
+                    ctx.lineTo(point.x, point.y);
+                    ctx.stroke();
+                    last = point;
+                });
+
+                function stop() {
+                    drawing = false;
+                }
+                canvas.addEventListener('pointerup', stop);
+                canvas.addEventListener('pointercancel', stop);
+
+                document.getElementById('signature-clear').addEventListener('click', function() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    dirty = false;
+                });
+
+                form.addEventListener('submit', function(event) {
+                    if (!dirty) {
+                        event.preventDefault();
+                        document.getElementById('signature-error').style.display = 'block';
+                        canvas.scrollIntoView({
+                            block: 'center'
+                        });
+                        return;
+                    }
+                    document.getElementById('signature-input').value = canvas.toDataURL('image/png');
+                });
+            })();
+        </script>
+    @endif
 </body>
 
 </html>

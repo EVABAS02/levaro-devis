@@ -89,7 +89,7 @@ Identité de l'émetteur : `POST /api/user/branding` accepte `company_name`, `lo
 
 Moyens de paiement : `payment_methods` (liste fermée, voir `App\Support\PaymentMethods`) indique ce que le freelance accepte. Si la liste n'est pas vide, le client doit en choisir un à l'acceptation ; le choix est enregistré dans `chosen_payment_method` et repris sur la facture.
 
-Le client confirme l'acceptation en saisissant son nom (« Bon pour accord »), enregistré dans `accepted_by_name`. Ce nom constitue une trace, pas une signature électronique au sens légal. Les mentions obligatoires d'un devis varient selon le pays, à faire valider par un comptable.
+Le client confirme l'acceptation en saisissant son nom (« Bon pour accord », `accepted_by_name`) et en dessinant sa signature dans le portail (`accepted_signature`, un PNG envoyé en data URL et contrôlé par `App\Support\SignatureImage`). Le dessin est obligatoire et ne sort pas dans les réponses JSON de l'API. Nom, signature et date constituent une trace, pas une signature électronique au sens légal. L'émetteur dessine sa propre signature une fois dans « Ma marque » (`users.signature`, lue par `GET /api/user/signature`, `has_signature` indique si elle existe) ; les deux signatures s'impriment sur la facture. Les mentions obligatoires d'un devis varient selon le pays, à faire valider par un comptable.
 
 Le portail client utilise des liens signés : `/portal/{invitation}`, avec les actions `accept` et `decline`. La facture a aussi une page en ligne, `/facture/{facture}`, ouverte par un lien signé valable 90 jours (chaque renvoi en génère un nouveau), avec un bouton d'impression ou d'enregistrement en PDF.
 

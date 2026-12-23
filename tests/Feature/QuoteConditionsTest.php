@@ -139,7 +139,7 @@ class QuoteConditionsTest extends TestCase
             ->assertStatus(201);
         $invitation = $this->invitationFor($project);
 
-        $this->post($this->acceptUrl($invitation), ['accepted_by_name' => 'Jean Client'])->assertStatus(200);
+        $this->post($this->acceptUrl($invitation), ['accepted_by_name' => 'Jean Client', 'signature' => \Tests\Support\SignatureFixture::png()])->assertStatus(200);
 
         $quote = $project->quotes()->first();
         $this->assertSame('accepted', $quote->status);
@@ -203,7 +203,7 @@ class QuoteConditionsTest extends TestCase
         $user = User::factory()->create();
         $project = $this->quoteWithMethods($user, ['Mobile Money', 'Espèces']);
         $invitation = $this->invitationFor($project);
-        $payload = ['accepted_by_name' => 'Jean Client'];
+        $payload = ['accepted_by_name' => 'Jean Client', 'signature' => \Tests\Support\SignatureFixture::png()];
 
         $this->post($this->acceptUrl($invitation), $payload)->assertSessionHasErrors('payment_method');
         $this->post($this->acceptUrl($invitation), $payload + ['payment_method' => 'PayPal'])
@@ -219,7 +219,7 @@ class QuoteConditionsTest extends TestCase
         $project = $this->quoteWithMethods($user, ['Mobile Money', 'Espèces']);
         $invitation = $this->invitationFor($project);
 
-        $this->post($this->acceptUrl($invitation), ['accepted_by_name' => 'Jean Client', 'payment_method' => 'Espèces'])
+        $this->post($this->acceptUrl($invitation), ['accepted_by_name' => 'Jean Client', 'signature' => \Tests\Support\SignatureFixture::png(), 'payment_method' => 'Espèces'])
             ->assertStatus(200);
 
         $quote = $project->quotes()->first();

@@ -6,6 +6,7 @@ use App\Mail\QuoteDeclinedMail;
 use App\Models\Invitation;
 use App\Models\Invoice;
 use App\Services\InvoiceSender;
+use App\Support\SignatureImage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -36,12 +37,14 @@ class PortalController extends Controller
 
     public function accept(Request $request, Invitation $invitation)
     {
-        // « Bon pour accord » : le client tape son nom, enregistré avec la date de l'acceptation.
+        // « Bon pour accord » : le client tape son nom et dessine sa signature, enregistrés avec la date de l'acceptation.
         $validated = $request->validate([
             'accepted_by_name' => ['required', 'string', 'min:2', 'max:120'],
+            'signature' => ['required', 'string', SignatureImage::rule()],
         ], [
             'accepted_by_name.required' => 'Indiquez votre nom pour accepter le devis.',
             'accepted_by_name.min' => 'Indiquez votre nom complet pour accepter le devis.',
+            'signature.required' => 'Signez dans le cadre pour accepter le devis.',
         ]);
 
         $quote = $invitation->project->quotes()->where('status', 'pending')->latest()->first();
@@ -66,6 +69,7 @@ class PortalController extends Controller
             'status' => 'accepted',
             'responded_at' => now(),
             'accepted_by_name' => trim($validated['accepted_by_name']),
+            'accepted_signature' => $validated['signature'],
             'chosen_payment_method' => $chosenMethod,
         ]);
         $invitation->update(['accepted_at' => now()]);

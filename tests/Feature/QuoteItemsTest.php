@@ -186,7 +186,7 @@ class QuoteItemsTest extends TestCase
             'client_id' => $project->client_id,
             'expires_at' => now()->addDays(14),
         ]);
-        $this->post(URL::temporarySignedRoute('portal.accept', $invitation->expires_at, ['invitation' => $invitation->id]), ['accepted_by_name' => 'Jean Client'])
+        $this->post(URL::temporarySignedRoute('portal.accept', $invitation->expires_at, ['invitation' => $invitation->id]), ['accepted_by_name' => 'Jean Client', 'signature' => \Tests\Support\SignatureFixture::png()])
             ->assertStatus(200);
 
         $invoice = $project->quotes()->first()->invoice;

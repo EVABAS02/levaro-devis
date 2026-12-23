@@ -31,6 +31,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('projects/{project}/invitations', [\App\Http\Controllers\Api\InvitationController::class, 'store'])
         ->middleware('throttle:invitations');
 
+    // Le dessin n'est pas dans /user (trop lourd) : la page « Ma marque » le lit ici.
+    Route::get('user/signature', fn(\Illuminate\Http\Request $request) => response()->json([
+        'signature' => $request->user()->signature,
+    ]));
+
     Route::post('user/branding', function (\Illuminate\Http\Request $request) {
         $validated = $request->validate([
             'company_name' => ['nullable', 'string', 'max:255'],
@@ -41,12 +46,13 @@ Route::middleware('auth:sanctum')->group(function () {
             'tax_id' => ['nullable', 'string', 'max:40'],
             'registration_number' => ['nullable', 'string', 'max:60'],
             'payment_details' => ['nullable', 'string', 'max:500'],
+            'signature' => ['nullable', 'string', \App\Support\SignatureImage::rule()],
         ]);
 
         $data = ['company_name' => $validated['company_name'] ?? null];
 
         // Les champs d'identité ne sont modifiés que s'ils sont envoyés : un appel qui ne porte que sur le logo ne les efface pas.
-        foreach (['legal_form', 'address', 'phone', 'tax_id', 'registration_number', 'payment_details'] as $field) {
+        foreach (['legal_form', 'address', 'phone', 'tax_id', 'registration_number', 'payment_details', 'signature'] as $field) {
             if ($request->exists($field)) {
                 $data[$field] = $validated[$field] ?? null;
             }

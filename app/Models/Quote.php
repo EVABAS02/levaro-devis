@@ -33,11 +33,15 @@ class Quote extends Model
         'chosen_payment_method',
         'terms',
         'accepted_by_name',
+        'accepted_signature',
         'status',
         'decline_reason',
         'pdf_path',
         'responded_at',
     ];
+
+    // Le dessin est lourd : il ne part pas dans les réponses JSON de l'API.
+    protected $hidden = ['accepted_signature'];
 
     protected $casts = [
         'responded_at' => 'datetime',
