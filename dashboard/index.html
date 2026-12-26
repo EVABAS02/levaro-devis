@@ -112,6 +112,8 @@
 
       let pendingCount = 0;
       let acceptedCount = 0;
+      // Le taux d'acceptation ne porte que sur les devis : une facture directe n'a pas de devis à accepter.
+      let quoteProjectsCount = 0;
 
       const listEl = document.getElementById('projects-list');
       listEl.innerHTML = '';
@@ -128,7 +130,8 @@
         const status = latestQuote ? (direct && displayStatus === 'invoiced' ? { label: 'Facture directe', cls: 'pill-navy' } : statusLabels[displayStatus]) : null;
 
         if (latestQuote?.status === 'pending') pendingCount++;
-        if (latestQuote?.status === 'accepted') acceptedCount++;
+        if (!direct) quoteProjectsCount++;
+        if (latestQuote?.status === 'accepted' && !direct) acceptedCount++;
 
         const row = document.createElement('div');
         row.className = 'row';
@@ -149,7 +152,7 @@
       });
 
       document.getElementById('stat-pending').textContent = pendingCount;
-      const rate = projects.length ? Math.round((acceptedCount / projects.length) * 100) : 0;
+      const rate = quoteProjectsCount ? Math.round((acceptedCount / quoteProjectsCount) * 100) : 0;
       document.getElementById('stat-rate').textContent = `${rate}%`;
 
       const invoicedTotal = projects.reduce((sum, p) => {
