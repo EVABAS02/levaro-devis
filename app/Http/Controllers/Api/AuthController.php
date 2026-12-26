@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Validation\ValidationException;
@@ -64,13 +65,14 @@ class AuthController extends Controller
 
     /**
      * Sanctum refuse déjà un jeton trop ancien, mais ne le supprime pas. Le serveur ne lance pas de
-     * tâche planifiée : on nettoie la table à chaque connexion, elle reste petite.
+     * tâche planifiée : une connexion par heure au plus fait le nettoyage. Sans cette limite, chaque
+     * connexion lancerait une suppression sur toute la table, ce qui devient lourd avec beaucoup d'utilisateurs.
      */
     private function deleteExpiredTokens(): void
     {
         $lifetimeInMinutes = config('sanctum.expiration');
 
-        if ($lifetimeInMinutes) {
+        if ($lifetimeInMinutes && Cache::add('sanctum:purge-expired-tokens', true, now()->addHour())) {
             PersonalAccessToken::where('created_at', '<', now()->subMinutes((int) $lifetimeInMinutes))->delete();
         }
     }

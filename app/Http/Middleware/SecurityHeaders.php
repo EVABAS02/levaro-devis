@@ -29,6 +29,10 @@ class SecurityHeaders
     {
         $response = $next($request);
 
+        // PHP annonce sa version exacte dans cet en-tête : inutile de la donner à qui scanne le site.
+        $response->headers->remove('X-Powered-By');
+        header_remove('X-Powered-By');
+
         $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
