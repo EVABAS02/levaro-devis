@@ -104,7 +104,7 @@
   async function loadDashboard() {
     try {
       const user = await apiCall('/user');
-      document.getElementById('user-greeting').textContent = `Levaro — ${user.name}`;
+      document.getElementById('user-greeting').textContent = user.name;
 
       const projects = await apiCall('/projects');
 
