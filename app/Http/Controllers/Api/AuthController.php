@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -15,7 +16,11 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            // 10 caractères au minimum, avec au moins une lettre et un chiffre.
+            'password' => ['required', 'string', 'min:10', 'regex:/\p{L}/u', 'regex:/\d/', 'confirmed'],
+        ], [
+            'password.min' => 'Le mot de passe doit contenir au moins 10 caractères.',
+            'password.regex' => 'Le mot de passe doit contenir au moins une lettre et un chiffre.',
         ]);
 
         $user = User::create([
@@ -47,12 +52,27 @@ class AuthController extends Controller
             ]);
         }
 
+        $this->deleteExpiredTokens();
+
         $token = $user->createToken('dashboard')->plainTextToken;
 
         return response()->json([
             'user' => $user,
             'token' => $token,
         ]);
+    }
+
+    /**
+     * Sanctum refuse déjà un jeton trop ancien, mais ne le supprime pas. Le serveur ne lance pas de
+     * tâche planifiée : on nettoie la table à chaque connexion, elle reste petite.
+     */
+    private function deleteExpiredTokens(): void
+    {
+        $lifetimeInMinutes = config('sanctum.expiration');
+
+        if ($lifetimeInMinutes) {
+            PersonalAccessToken::where('created_at', '<', now()->subMinutes((int) $lifetimeInMinutes))->delete();
+        }
     }
 
     public function logout(Request $request)
