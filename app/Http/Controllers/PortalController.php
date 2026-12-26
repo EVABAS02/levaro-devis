@@ -16,7 +16,11 @@ class PortalController extends Controller
 {
     public function show(Request $request, Invitation $invitation)
     {
-        $quote = $invitation->project->quotes()->where('status', 'pending')->latest()->first();
+        // Le devis en attente s'il y en a un ; sinon le dernier devis, déjà accepté ou refusé,
+        // pour que la page affiche « Ce devis a déjà été traité » au lieu de planter.
+        $quote = $invitation->project->quotes()->where('status', 'pending')->latest()->first()
+            ?? $invitation->project->quotes()->latest()->first();
+        abort_if($quote === null, 404);
 
         $acceptUrl = URL::temporarySignedRoute('portal.accept', $invitation->expires_at, ['invitation' => $invitation->id]);
         $declineUrl = URL::temporarySignedRoute('portal.decline', $invitation->expires_at, ['invitation' => $invitation->id]);

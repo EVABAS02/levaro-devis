@@ -14,11 +14,13 @@ class Invoice extends Model
     // Délai de paiement appliqué à toute nouvelle facture.
     public const DUE_DAYS = 30;
 
-    protected $fillable = ['quote_id', 'reference', 'amount', 'currency', 'status', 'pdf_path', 'sent_at', 'due_date'];
+    protected $fillable = ['quote_id', 'reference', 'amount', 'deposit_received', 'currency', 'status', 'direct', 'pdf_path', 'sent_at', 'due_date'];
 
     protected $casts = [
         'sent_at' => 'datetime',
         'due_date' => 'date',
+        'direct' => 'boolean',
+        'deposit_received' => 'decimal:2',
     ];
 
     /**

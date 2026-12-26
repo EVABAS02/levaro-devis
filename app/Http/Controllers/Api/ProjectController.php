@@ -14,7 +14,7 @@ class ProjectController extends Controller
     {
         $projects = $request->user()
             ->projects()
-            ->with(['client', 'quotes' => fn($q) => $q->latest()])
+            ->with(['client', 'quotes' => fn($q) => $q->latest()->with('invoice:id,quote_id,reference,direct')])
             ->latest()
             ->get();
 
@@ -45,7 +45,7 @@ class ProjectController extends Controller
         // Le devis le plus récent en premier, avec ses lignes : la page de modification lit quotes[0].
         return response()->json($project->load([
             'client',
-            'quotes' => fn($q) => $q->latest('id')->with('items'),
+            'quotes' => fn($q) => $q->latest('id')->with(['items', 'invoice:id,quote_id,reference,direct']),
         ]));
     }
 

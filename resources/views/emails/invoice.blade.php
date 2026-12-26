@@ -10,6 +10,10 @@
     $filled = fn($value) => trim((string) $value) !== '';
     $companyName = $owner->company_name ?: $owner->name;
     $dueOn = $invoice->dueOn();
+    // Facture directe avec acompte déjà reçu : on annonce le solde.
+    $received = min((float) ($invoice->deposit_received ?? 0), (float) $invoice->amount);
+    $payable = $invoice->status === 'paid' ? (float) $invoice->amount : (float) $invoice->amount - $received;
+    $dueOnReceipt = $dueOn->isSameDay($invoice->sent_at ?? ($invoice->created_at ?? now()));
     $label = 'margin:0 0 4px; font-size:12px; color:#5B6472; text-transform:uppercase; letter-spacing:0.04em;';
 @endphp
 <!DOCTYPE html>
@@ -66,14 +70,17 @@
                                     <td style="padding:18px 20px;">
                                         <p
                                             style="margin:0 0 4px; font-size:12px; color:{{ $colors['ink'] }}; text-transform:uppercase; letter-spacing:0.04em;">
-                                            Total à payer</p>
+                                            {{ $received > 0 && $invoice->status !== 'paid' ? 'Solde dû' : 'Total à payer' }}
+                                        </p>
                                         <p
                                             style="margin:0; font-size:26px; color:{{ $colors['ink'] }}; font-weight:bold;">
-                                            {{ number_format($invoice->amount, 0, ',', ' ') }}
+                                            {{ number_format($payable, 0, ',', ' ') }}
                                             {{ $invoice->currency }}
                                         </p>
                                         <p style="margin:6px 0 0; font-size:13px; color:{{ $colors['ink'] }};">À
-                                            régler avant le {{ $dueOn->format('d/m/Y') }}</p>
+                                            régler
+                                            {{ $dueOnReceipt ? 'à réception de la facture' : 'avant le ' . $dueOn->format('d/m/Y') }}
+                                        </p>
                                     </td>
                                 </tr>
                             </table>

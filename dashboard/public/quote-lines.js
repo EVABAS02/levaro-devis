@@ -4,11 +4,10 @@
  * Les totaux affichés ici sont indicatifs : le serveur recalcule tout à l'enregistrement.
  */
 (function () {
-  const UNITS = ['', 'u', 'jour', 'heure', 'mois', 'forfait', 'm²', 'ml', 'kg', 'lot'];
   const TAX_RATE = 18;
 
   const STYLE = `
-    .ql-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) minmax(0, 1.3fr) 50px; gap: 4px 10px; align-items: start; margin-bottom: 14px; padding: 16px; border: 1px solid var(--border-subtle); border-radius: 22px; }
+    .ql-row { display: grid; grid-template-columns: 84px minmax(0, 1.3fr) minmax(0, 1.3fr) 50px; gap: 4px 10px; align-items: start; margin-bottom: 14px; padding: 16px; border: 1px solid var(--border-subtle); border-radius: 22px; }
     .ql-row .form-group { margin: 0; }
     .ql-col-desc { grid-column: 1 / -1; }
     .ql-line-total { font-size: 0.8rem; color: var(--text-muted); text-align: right; min-height: 1.1em; }
@@ -97,14 +96,14 @@
       const v = values || {};
       const description = el('input', { type: 'text', maxlength: '255', placeholder: 'Ex : Conception de la maquette', 'aria-label': 'Description' });
       const quantity = el('input', { type: 'number', min: '0', step: 'any', 'aria-label': 'Quantité' });
-      const unit = el('select', { 'aria-label': 'Unité' }, UNITS.map((u) => el('option', { value: u, text: u || '-' })));
+      // Unité libre : celui qui rédige écrit l'unité de son travail. Laissée vide, rien ne s'affiche sur le devis ni la facture.
+      const unit = el('input', { type: 'text', maxlength: '20', placeholder: 'Ex : m², pièce', autocomplete: 'off', 'aria-label': 'Unité' });
       const price = el('input', { type: 'number', min: '0', step: 'any', placeholder: '0', 'aria-label': 'Prix unitaire' });
       const lineTotal = el('div', { class: 'ql-line-total' });
       const remove = el('button', { type: 'button', class: 'ql-remove', 'aria-label': 'Supprimer la ligne', text: '×' });
 
       description.value = v.description || '';
       quantity.value = v.quantity !== undefined ? v.quantity : 1;
-      if (v.unit && !UNITS.includes(v.unit)) unit.appendChild(el('option', { value: v.unit, text: v.unit }));
       unit.value = v.unit || '';
       price.value = v.unit_price !== undefined ? v.unit_price : '';
 
@@ -142,7 +141,7 @@
           if (strict) throw new Error(`Ligne ${index + 1} incomplète : description, quantité (supérieure à 0) et prix unitaire sont obligatoires.`);
           return;
         }
-        lines.push({ description, quantity, unit: f.unit.value || null, unit_price: unitPrice });
+        lines.push({ description, quantity, unit: f.unit.value.trim() || null, unit_price: unitPrice });
       });
       return lines;
     }
@@ -205,6 +204,14 @@
         refresh();
       },
       setDisabled(disabled) { root.classList.toggle('ql-disabled', disabled); },
+      // Pour l'aperçu en direct : les lignes déjà valides, sans erreur pour celles qui sont encore en cours de saisie.
+      // Renvoie null tant qu'aucune ligne n'est complète.
+      getPreviewPayload() {
+        const items = readLines(false);
+        if (!items.length) return null;
+        const s = settings();
+        return { items, discount_type: s.type, discount_value: s.type ? s.value : null, tax_rate: s.rate };
+      },
       // Charge utile pour l'API. Lève une erreur si aucune ligne valide ou si une ligne est incomplète.
       getPayload() {
         const items = readLines(true);
