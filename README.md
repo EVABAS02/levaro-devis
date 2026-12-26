@@ -80,8 +80,13 @@ Toutes les routes sont sous `/api`. Après `POST /api/register` ou `POST /api/lo
 | `/projects/{projet}/quotes` | Devis d'un projet |
 | `POST /projects/{projet}/quotes/{devis}/invoice/resend` | Renvoi de la facture au client (10 par heure) |
 | `POST /projects/{projet}/invitations` | Envoi du devis au client (lien valable 14 jours) |
+| `POST /direct-invoices` | Facture directe : crée le client, le projet et la facture en une fois (10 par minute) |
+| `POST /direct-invoices/preview` | Page de facture pour les données saisies, sans rien enregistrer |
+| `GET /projects/{projet}/quotes/{devis}/invoice/link` | Lien signé vers la page de la facture (90 jours) |
 
-Un devis peut être un simple montant (`amount`) ou un devis détaillé : `items` (description, quantité, unité, prix unitaire), `discount_type` (`percent` ou `fixed`) avec `discount_value`, et `tax_rate` (0 ou 18). Dans ce cas le serveur calcule le sous-total, la remise, la TVA (appliquée après la remise) et le total, et ignore tout montant envoyé. Un devis accepté ou refusé ne peut plus être modifié.
+Un devis peut être un simple montant (`amount`) ou un devis détaillé : `items` (description, quantité, unité, prix unitaire ; l'unité est un texte libre de 20 caractères au plus, laissée vide elle n'est affichée nulle part), `discount_type` (`percent` ou `fixed`) avec `discount_value`, et `tax_rate` (0 ou 18). Dans ce cas le serveur calcule le sous-total, la remise, la TVA (appliquée après la remise) et le total, et ignore tout montant envoyé. Un devis accepté ou refusé ne peut plus être modifié. Rouvrir le lien du portail après l'acceptation affiche « Ce devis a déjà été traité ».
+
+Facture directe, pour un client sans téléphone qui veut une facture sur papier ou en PDF : `name`, `client_name` (le téléphone, l'e-mail et l'adresse sont facultatifs), `items`, remise et TVA comme pour un devis, `issued_on`, `due_days` (0, 7, 15 ou 30 ; 0 s'écrit « à réception »), `payment_methods` (liste fermée, celle du devis), `payment_terms`, `terms` (notes) et `deposit_received` (acompte déjà encaissé, déduit du « Solde dû » ; égal au total, la facture est marquée réglée ; supérieur au total, refusé). Le projet porte l'étiquette « Facture directe » dans la liste, avec un bouton pour rouvrir la facture. L'envoi par e-mail n'est possible que si le client a une adresse. La couleur de la facture se choisit parmi 20 couleurs (`InvoiceColors::PALETTE`) dont le texte reste lisible.
 
 Conditions du devis, toutes facultatives : `valid_days` (30 par défaut), `delivery_delay`, `deposit_percent`, `payment_terms`, `terms` (réserves et exclusions). Elles s'affichent sur la page du client. La date de validité est affichée mais n'est pas appliquée à l'acceptation.
 

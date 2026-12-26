@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ClientController;
+use App\Http\Controllers\Api\DirectInvoiceController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\QuoteController;
@@ -26,7 +27,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('projects/{project}/quotes/{quote}', [QuoteController::class, 'update']);
         Route::post('projects/{project}/quotes/{quote}/invoice/resend', [InvoiceController::class, 'resend'])
             ->middleware('throttle:invoice-resend');
+        Route::get('projects/{project}/quotes/{quote}/invoice/link', [InvoiceController::class, 'link']);
     });
+
+    // Facture directe : client sans téléphone ni e-mail, facture imprimée ou transmise en PDF.
+    Route::post('direct-invoices', [DirectInvoiceController::class, 'store'])->middleware('throttle:direct-invoices');
+    Route::post('direct-invoices/preview', [DirectInvoiceController::class, 'preview'])->middleware('throttle:invoice-preview');
 
     Route::post('projects/{project}/invitations', [\App\Http\Controllers\Api\InvitationController::class, 'store'])
         ->middleware('throttle:invitations');

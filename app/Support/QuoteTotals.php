@@ -42,6 +42,31 @@ class QuoteTotals
         ];
     }
 
+    /**
+     * Colonnes de totaux à enregistrer pour des lignes et des réglages donnés
+     * (discount_type, discount_value, tax_rate, subtotal, discount_amount, tax_amount, amount).
+     * Partagé par les devis et par les factures directes.
+     */
+    public static function columnsFor(array $items, array $settings): array
+    {
+        $type = $settings['discount_type'] ?? null;
+        $value = (float) ($settings['discount_value'] ?? 0);
+        $rate = (float) ($settings['tax_rate'] ?? 0);
+
+        if ($type === 'percent' && $value > 100) {
+            abort(422, 'La remise en pourcentage ne peut pas dépasser 100.');
+        }
+
+        $discounted = $type !== null && $value > 0;
+
+        return [
+            'discount_type' => $discounted ? $type : null,
+            'discount_value' => $discounted ? $value : null,
+            'tax_rate' => $rate,
+            ...self::compute($items, $type, $value, $rate),
+        ];
+    }
+
     /** Quantité sans zéros inutiles : 2.00 devient 2, 1.50 devient 1,5. */
     public static function quantity(float|string $value): string
     {

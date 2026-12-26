@@ -1,5 +1,5 @@
 {{-- Facture complète : page en ligne et PDF (impression A4 du navigateur).
-     Variable : $invoice. La couleur du projet pilote le bandeau, l'en-tête du tableau et le total. --}}
+     Variables : $invoice, $preview (facultatif : aperçu dans le formulaire, sans bouton d'impression). La couleur du projet pilote le bandeau, l'en-tête du tableau et le total. --}}
 @php
     $quote = $invoice->quote->loadMissing('items');
     $project = $quote->project;
@@ -13,6 +13,17 @@
     $isPaid = $invoice->status === 'paid';
     $issuedOn = $invoice->sent_at ?? ($invoice->created_at ?? now());
     $dueOn = $invoice->dueOn();
+    // Échéance le jour même de la facture : on écrit « à réception » plutôt qu'une date.
+    $dueOnReceipt = $dueOn->isSameDay($issuedOn);
+    $direct = (bool) $invoice->direct;
+    $preview = $preview ?? false;
+    // Acompte déjà encaissé (facture directe) : déduit du solde dû.
+    $received = min((float) ($invoice->deposit_received ?? 0), (float) $invoice->amount);
+    $balance = (float) $invoice->amount - $received;
+    $payable = $isPaid ? (float) $invoice->amount : $balance;
+    $acceptedMethods = collect($quote->payment_methods ?? [])
+        ->filter(fn($method) => $filled($method))
+        ->implode(', ');
     $deposit =
         (float) $quote->deposit_percent > 0
             ? round(((float) $invoice->amount * (float) $quote->deposit_percent) / 100)
@@ -563,9 +574,11 @@
 
 <body>
 
-    <div class="toolbar no-print">
-        <button type="button" onclick="window.print()">Imprimer ou enregistrer en PDF</button>
-    </div>
+    @unless ($preview)
+        <div class="toolbar no-print">
+            <button type="button" onclick="window.print()">Imprimer ou enregistrer en PDF</button>
+        </div>
+    @endunless
 
     <main class="sheet">
 
@@ -589,9 +602,9 @@
             </div>
             <div>
                 <dt>Échéance</dt>
-                <dd>{{ $dueOn->format('d/m/Y') }}</dd>
+                <dd>{{ $dueOnReceipt ? 'À réception' : $dueOn->format('d/m/Y') }}</dd>
             </div>
-            @if ($filled($quote->reference))
+            @if (!$direct && $filled($quote->reference))
                 <div>
                     <dt>Devis</dt>
                     <dd>{{ $quote->reference }}</dd>
@@ -617,14 +630,17 @@
                 @if ($filled($client->phone))
                     <p class="detail">Tél : {{ $client->phone }}</p>
                 @endif
-                <p class="detail">{{ $client->email }}</p>
+                @if ($filled($client->email))
+                    <p class="detail">{{ $client->email }}</p>
+                @endif
             </div>
 
             <div class="amount-box">
                 <p class="label">{{ $isPaid ? 'Facture réglée' : 'Montant à payer' }}</p>
-                <strong>{{ $money($invoice->amount) }}</strong>
+                <strong>{{ $money($payable) }}</strong>
                 @unless ($isPaid)
-                    <p class="due">avant le {{ $dueOn->format('d/m/Y') }}</p>
+                    <p class="due">
+                        {{ $dueOnReceipt ? 'à réception de la facture' : 'avant le ' . $dueOn->format('d/m/Y') }}</p>
                 @endunless
             </div>
         </section>
@@ -673,9 +689,13 @@
                             %)</span><span>{{ $money($quote->tax_amount) }}</span></div>
                 @endif
             @endif
+            @if ($received > 0 && !$isPaid)
+                <div class="row"><span>Total</span><span>{{ $money($invoice->amount) }}</span></div>
+                <div class="row"><span>Acompte reçu</span><span>- {{ $money($received) }}</span></div>
+            @endif
             <div class="grand">
-                <span>{{ $isPaid ? 'Total réglé' : 'Total à payer' }}</span>
-                <strong>{{ $money($invoice->amount) }}</strong>
+                <span>{{ $isPaid ? 'Total réglé' : ($received > 0 ? 'Solde dû' : 'Total à payer') }}</span>
+                <strong>{{ $money($payable) }}</strong>
             </div>
         </section>
 
@@ -684,9 +704,12 @@
                 <h2>Paiement</h2>
                 @if ($quote->chosen_payment_method)
                     <p>Moyen de paiement choisi : {{ $quote->chosen_payment_method }}</p>
+                @elseif ($direct && $filled($acceptedMethods))
+                    <p>Moyens de paiement acceptés : {{ $acceptedMethods }}.</p>
                 @endif
                 @if (!$isPaid)
-                    <p>À régler avant le {{ $dueOn->format('d/m/Y') }}.</p>
+                    <p>{{ $dueOnReceipt ? 'À régler à réception de la facture.' : 'À régler avant le ' . $dueOn->format('d/m/Y') . '.' }}
+                    </p>
                 @endif
                 @if ($deposit)
                     <p>Acompte à la commande ({{ $quantity($quote->deposit_percent) }} %) : {{ $money($deposit) }}.

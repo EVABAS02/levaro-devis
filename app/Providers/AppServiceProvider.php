@@ -46,6 +46,15 @@ class AppServiceProvider extends ServiceProvider
             Limit::perDay(30)->by('user:' . $request->user()?->id),
         ]);
 
+        // Une facture directe crée un client, un projet et une facture : on plafonne par utilisateur.
+        RateLimiter::for('direct-invoices', fn(Request $request) => [
+            Limit::perMinute(10)->by('user:' . $request->user()?->id),
+            Limit::perDay(300)->by('user:' . $request->user()?->id),
+        ]);
+
+        // L'aperçu est demandé après chaque pause de frappe, sans rien enregistrer.
+        RateLimiter::for('invoice-preview', fn(Request $request) => Limit::perMinute(120)->by('user:' . $request->user()?->id));
+
         RateLimiter::for('register', fn(Request $request) => Limit::perHour(10)->by($request->ip()));
     }
 }

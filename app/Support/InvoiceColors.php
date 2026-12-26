@@ -17,6 +17,18 @@ class InvoiceColors
         '#334155', // ardoise
         '#B45309', // ambre foncé
         '#BE123C', // rose foncé
+        '#0B1F3A', // bleu nuit
+        '#0E7490', // turquoise
+        '#1D4ED8', // bleu roi
+        '#15803D', // vert forêt
+        '#4D7C0F', // olive
+        '#A16207', // moutarde
+        '#C2410C', // orange brûlé
+        '#B91C1C', // rouge
+        '#9D174D', // framboise
+        '#86198F', // prune
+        '#78350F', // brun
+        '#111827', // noir
     ];
 
     private const WHITE = '#FFFFFF';

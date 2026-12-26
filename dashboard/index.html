@@ -123,7 +123,9 @@
       projects.forEach((project) => {
         const latestQuote = project.quotes && project.quotes[0];
         const displayStatus = latestQuote?.status === 'accepted' ? 'invoiced' : latestQuote?.status;
-        const status = latestQuote ? statusLabels[displayStatus] : null;
+        // Facture directe : pas de devis envoyé au client, la facture est faite tout de suite.
+        const direct = Boolean(latestQuote?.invoice?.direct);
+        const status = latestQuote ? (direct && displayStatus === 'invoiced' ? { label: 'Facture directe', cls: 'pill-navy' } : statusLabels[displayStatus]) : null;
 
         if (latestQuote?.status === 'pending') pendingCount++;
         if (latestQuote?.status === 'accepted') acceptedCount++;
@@ -137,7 +139,8 @@
           <span class="pill ${status ? status.cls : 'pill-brass'}">${status ? status.label : 'Sans devis'}</span>
           <span style="display:flex; gap:12px; align-items:center;">
             ${latestQuote?.status === 'pending' ? `<button class="send-invite-btn" data-id="${project.id}" style="background:none; border:none; color:var(--orange); cursor:pointer; font-size:13px; font-weight:700;">Envoyer au client</button>` : ''}
-            ${latestQuote?.status === 'accepted' ? `<button class="resend-invoice-btn" data-project="${project.id}" data-quote="${latestQuote.id}" data-email="${escapeHtml(project.client?.email ?? '')}" style="background:none; border:none; color:var(--orange); cursor:pointer; font-size:13px; font-weight:700;">Renvoyer la facture</button>` : ''}
+            ${latestQuote?.status === 'accepted' && direct ? `<button class="open-invoice-btn" data-project="${project.id}" data-quote="${latestQuote.id}" style="background:none; border:none; color:var(--orange); cursor:pointer; font-size:13px; font-weight:700;">Ouvrir la facture</button>` : ''}
+            ${latestQuote?.status === 'accepted' && (!direct || project.client?.email) ? `<button class="resend-invoice-btn" data-project="${project.id}" data-quote="${latestQuote.id}" data-email="${escapeHtml(project.client?.email ?? '')}" style="background:none; border:none; color:var(--orange); cursor:pointer; font-size:13px; font-weight:700;">Renvoyer la facture</button>` : ''}
             <a href="/edit-project.html?id=${project.id}" style="color:var(--navy-light); font-size:13px; text-decoration:none; font-weight:700;">Modifier</a>
             <button class="delete-btn" data-id="${project.id}" style="background:none; border:none; color:#B4B2A9; cursor:pointer; font-size:13px; font-weight:600;">Supprimer</button>
           </span>
@@ -176,6 +179,22 @@
             alert(`Erreur : ${error.message}`);
           }
           loadDashboard();
+        });
+      });
+
+      document.querySelectorAll('.open-invoice-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          // La fenêtre est ouverte tout de suite : un navigateur bloque celle ouverte après une attente.
+          const page = window.open('', '_blank');
+          btn.disabled = true;
+          try {
+            const result = await apiCall(`/projects/${btn.dataset.project}/quotes/${btn.dataset.quote}/invoice/link`, 'GET');
+            if (page) page.location.href = result.url; else window.location.href = result.url;
+          } catch (error) {
+            if (page) page.close();
+            alert(`Erreur : ${error.message}`);
+          }
+          btn.disabled = false;
         });
       });
 

@@ -30,6 +30,17 @@ class InvoiceColorsTest extends TestCase
         }
     }
 
+    public function test_the_palette_holds_twenty_distinct_valid_colors_and_the_default()
+    {
+        $this->assertCount(20, InvoiceColors::PALETTE);
+        $this->assertCount(20, array_unique(InvoiceColors::PALETTE));
+        $this->assertContains(InvoiceColors::DEFAULT, InvoiceColors::PALETTE);
+
+        foreach (InvoiceColors::PALETTE as $color) {
+            $this->assertMatchesRegularExpression('/^#[0-9A-F]{6}$/', $color);
+        }
+    }
+
     public function test_the_light_green_gets_dark_text_instead_of_white()
     {
         $this->assertSame('#0D1B2A', InvoiceColors::shades('#059669')['onMain']);

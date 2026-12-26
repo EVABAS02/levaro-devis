@@ -223,7 +223,7 @@
   .status-output.success { border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0; }
   .status-output.error { border-color: rgba(248, 113, 113, 0.55); color: #fecaca; }
     .pay-options { display: flex; flex-wrap: wrap; gap: 8px; }
-    .form-group .pay-option { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; padding: 8px 14px; min-height: 44px; border: 1.5px solid #E2E8F0; border-radius: 50px; background: #F8FAFC; font-size: 16px; font-weight: 500; cursor: pointer; }
+    .form-group .pay-option { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; padding: 8px 14px; min-height: 44px; border: 1.5px solid #E2E8F0; border-radius: 50px; background: #F8FAFC; font-size: 16px; font-weight: 500; color: #0f172a; cursor: pointer; }
     .form-group .pay-option input { width: auto; padding: 0; margin: 0; border-radius: 4px; box-shadow: none; }
     .form-group .pay-option:has(input:checked) { border-color: var(--accent, #FF6B00); background: #FFF3EA; }
     .delay-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
@@ -231,9 +231,60 @@
     .clause-chip { padding: 6px 16px; min-height: 44px; border: 1.5px dashed #CBD5E1; border-radius: 50px; background: #fff; font: inherit; font-size: 16px; font-weight: 600; color: #475569; cursor: pointer; }
     .clause-chip:hover:not(:disabled) { border-color: #FF6B00; color: #FF6B00; }
     .clause-chip:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* Deux options : devis envoyé au client, ou facture directe. */
+    .mode-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 20px; position: relative; }
+    .mode-switch input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .mode-switch label { display: flex; flex-direction: column; gap: 4px; min-height: 44px; padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--surface-field); cursor: pointer; font-size: 1rem; font-weight: 700; }
+    .mode-switch label small { font-size: 1rem; font-weight: 500; color: var(--text-muted); line-height: 1.35; }
+    .mode-switch input:checked + label { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.28); }
+    .mode-switch input:focus-visible + label { outline: 3px solid #ff6d00; outline-offset: 2px; }
+    @media (max-width: 560px) { .mode-switch { grid-template-columns: 1fr; } }
+
+    /* Les composants qui définissent leur propre affichage doivent quand même disparaître avec l'attribut hidden. */
+    [hidden] { display: none !important; }
+
+    .layout { display: block; }
+    .preview-pane, .view-toggle { display: none; }
+
+    /* Mode facture directe : formulaire à gauche, aperçu de la facture à droite sur grand écran. */
+    body[data-mode="facture"] .wrap { max-width: 1180px; }
+    body[data-mode="facture"] .devis-only { display: none; }
+    body[data-mode="devis"] .facture-only { display: none; }
+    body[data-mode="facture"] .preview-pane { display: block; }
+    body[data-mode="facture"] .view-toggle { display: flex; }
+
+    .view-toggle { gap: 8px; margin: 0 0 16px; }
+    .view-toggle button { flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--surface-field); color: var(--text-main); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    .view-toggle button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.28); }
+
+    .preview-pane { background: var(--surface); border: 1px solid var(--border-subtle); border-radius: 24px; padding: 18px; }
+    .preview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 1rem; }
+    .preview-state { font-family: 'Manrope', sans-serif; font-weight: 500; font-size: 1rem; color: var(--text-muted); }
+    .preview-frame { position: relative; width: 100%; overflow: hidden; border-radius: 12px; background: #e5e7eb; }
+    .preview-frame iframe { position: absolute; top: 0; left: 0; width: 860px; height: 1180px; border: 0; transform-origin: top left; background: #e5e7eb; }
+    .preview-empty { margin: 0; padding: 28px 12px; text-align: center; color: var(--text-muted); font-size: 1rem; }
+    .preview-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+    .btn-secondary { min-height: 44px; font: inherit; font-size: 1rem; background: transparent; cursor: pointer; }
+
+    @media (min-width: 1000px) {
+      body[data-mode="facture"] .layout { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); gap: 24px; align-items: start; }
+      body[data-mode="facture"] .preview-pane { position: sticky; top: 16px; }
+      body[data-mode="facture"] .view-toggle { display: none; }
+      body[data-mode="facture"] .preview-pane .only-small { display: none; }
+    }
+    @media (max-width: 999px) {
+      body[data-mode="facture"][data-view="edit"] .preview-pane { display: none; }
+      body[data-mode="facture"][data-view="preview"] .form-card { display: none; }
+    }
+
+    .done-panel h2 { font-family: 'Montserrat', sans-serif; font-size: 1.2rem; margin: 0 0 8px; }
+    .done-panel p { font-size: 1rem; color: var(--text-muted); margin: 0 0 16px; line-height: 1.5; }
+    .done-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .done-actions .btn-primary, .done-actions .btn-secondary { min-height: 44px; font-size: 1rem; text-decoration: none; display: inline-flex; align-items: center; }
 </style>
 </head>
-<body>
+<body data-mode="devis" data-view="edit">
 
 <script>
   if (!localStorage.getItem('levaro_token')) {
@@ -244,14 +295,27 @@
 <div class="wrap">
   <a href="/index.html" class="back-link">← Retour au tableau de bord</a>
 
+  <div class="view-toggle" role="group" aria-label="Affichage">
+    <button type="button" id="view-edit" aria-pressed="true">Éditer</button>
+    <button type="button" id="view-preview" aria-pressed="false">Aperçu</button>
+  </div>
+
+  <div class="layout">
   <div class="form-card" id="project-card">
     <p class="card-meta">Levaro Studio</p>
-    <h1 class="logo">Nouveau projet</h1>
+    <h1 class="logo" id="page-title">Nouveau projet</h1>
+
+    <div class="mode-switch" role="radiogroup" aria-label="Type de document">
+      <input type="radio" name="doc-mode" id="mode-devis" value="devis" checked>
+      <label for="mode-devis">Envoyer un devis<small>Client avec téléphone ou e-mail : devis, accord en ligne, facture automatique.</small></label>
+      <input type="radio" name="doc-mode" id="mode-facture" value="facture">
+      <label for="mode-facture">Facture directe<small>Client sans téléphone : facture à imprimer ou à envoyer en PDF.</small></label>
+    </div>
 
     <form id="new-project-form">
       <p class="form-section-title">Projet</p>
       <div class="form-group">
-        <label for="project-name">Nom du projet</label>
+        <label for="project-name" id="project-name-label">Nom du projet</label>
         <input type="text" id="project-name" placeholder="Ex : Refonte site vitrine" required>
       </div>
 
@@ -262,7 +326,7 @@
       </div>
       <div class="form-row-split">
         <div class="form-group">
-          <label for="client-email">Email du client</label>
+          <label for="client-email" id="client-email-label">Email du client</label>
           <input type="email" id="client-email" placeholder="client@exemple.com" required>
         </div>
         <div class="form-group">
@@ -275,8 +339,8 @@
         <input type="text" id="client-address" maxlength="255" placeholder="Ex : Rue 12.345, Akpakpa, Cotonou">
       </div>
 
-      <p class="form-section-title">Devis</p>
-      <div class="form-group">
+      <p class="form-section-title" id="quote-section-title">Devis</p>
+      <div class="form-group devis-only">
         <label for="quote-type">Type de devis</label>
         <select id="quote-type">
             <option value="commercial">Devis commercial</option>
@@ -323,6 +387,30 @@
       </div>
       <div id="quote-lines"></div>
 
+      <div class="facture-only">
+        <p class="form-section-title">Conditions de la facture</p>
+        <div class="form-row-split">
+          <div class="form-group">
+            <label for="invoice-date">Date de la facture</label>
+            <input type="date" id="invoice-date" min="2020-01-01">
+          </div>
+          <div class="form-group">
+            <label for="invoice-due">Paiement</label>
+            <select id="invoice-due">
+              <option value="0">À réception</option>
+              <option value="7">Sous 7 jours</option>
+              <option value="15">Sous 15 jours</option>
+              <option value="30" selected>Sous 30 jours</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="invoice-deposit">Acompte déjà reçu (facultatif)</label>
+          <input type="number" id="invoice-deposit" min="0" step="any" placeholder="Ex : 20000">
+        </div>
+      </div>
+
+      <div class="devis-only">
       <p class="form-section-title">Conditions du devis</p>
       <div class="form-group">
         <label for="quote-valid-days">Validité (jours)</label>
@@ -344,6 +432,8 @@
         <label for="quote-deposit">Acompte à la commande (%)</label>
         <input type="number" id="quote-deposit" min="0" max="100" step="0.01" placeholder="Ex : 30">
       </div>
+      </div>
+
       <div class="form-group">
         <label>Moyens de paiement acceptés</label>
         <div class="pay-options">
@@ -369,6 +459,7 @@
         </div>
         <textarea id="quote-payment-terms" maxlength="800" placeholder="Ex : solde à la livraison, numéro Mobile Money sur la facture"></textarea>
       </div>
+      <div class="devis-only">
       <div class="form-group">
         <label for="quote-terms">Réserves et exclusions</label>
         <div class="clause-chips">
@@ -377,6 +468,14 @@
           <button type="button" class="clause-chip" data-text="Licences tierces, hébergement et noms de domaine non inclus.">+ Technique</button>
         </div>
         <textarea id="quote-terms" maxlength="2000" placeholder="Ex : hors hébergement, tout besoin non précisé fera l'objet d'un avenant"></textarea>
+      </div>
+      </div>
+
+      <div class="facture-only">
+        <div class="form-group">
+          <label for="invoice-notes">Notes (facultatif)</label>
+          <textarea id="invoice-notes" maxlength="2000" placeholder="Ex : garantie d'un an sur les pièces"></textarea>
+        </div>
       </div>
 
       <p class="form-section-title">Couleur de la facture</p>
@@ -389,6 +488,18 @@
         <input type="radio" name="invoice-color" id="color-5" value="#334155"><label for="color-5" style="background:#334155" title="Ardoise"></label>
         <input type="radio" name="invoice-color" id="color-6" value="#B45309"><label for="color-6" style="background:#B45309" title="Ambre"></label>
         <input type="radio" name="invoice-color" id="color-7" value="#BE123C"><label for="color-7" style="background:#BE123C" title="Rose"></label>
+        <input type="radio" name="invoice-color" id="color-8" value="#0B1F3A"><label for="color-8" style="background:#0B1F3A" title="Bleu nuit"></label>
+        <input type="radio" name="invoice-color" id="color-9" value="#0E7490"><label for="color-9" style="background:#0E7490" title="Turquoise"></label>
+        <input type="radio" name="invoice-color" id="color-10" value="#1D4ED8"><label for="color-10" style="background:#1D4ED8" title="Bleu roi"></label>
+        <input type="radio" name="invoice-color" id="color-11" value="#15803D"><label for="color-11" style="background:#15803D" title="Vert forêt"></label>
+        <input type="radio" name="invoice-color" id="color-12" value="#4D7C0F"><label for="color-12" style="background:#4D7C0F" title="Olive"></label>
+        <input type="radio" name="invoice-color" id="color-13" value="#A16207"><label for="color-13" style="background:#A16207" title="Moutarde"></label>
+        <input type="radio" name="invoice-color" id="color-14" value="#C2410C"><label for="color-14" style="background:#C2410C" title="Orange brûlé"></label>
+        <input type="radio" name="invoice-color" id="color-15" value="#B91C1C"><label for="color-15" style="background:#B91C1C" title="Rouge"></label>
+        <input type="radio" name="invoice-color" id="color-16" value="#9D174D"><label for="color-16" style="background:#9D174D" title="Framboise"></label>
+        <input type="radio" name="invoice-color" id="color-17" value="#86198F"><label for="color-17" style="background:#86198F" title="Prune"></label>
+        <input type="radio" name="invoice-color" id="color-18" value="#78350F"><label for="color-18" style="background:#78350F" title="Brun"></label>
+        <input type="radio" name="invoice-color" id="color-19" value="#111827"><label for="color-19" style="background:#111827" title="Noir"></label>
       </div>
 
       <div class="form-actions">
@@ -398,6 +509,34 @@
 
       <output id="form-status" class="status-output" aria-live="polite"></output>
     </form>
+
+    <div class="done-panel facture-only" id="done-panel" hidden>
+      <h2 id="done-title"></h2>
+      <p id="done-text"></p>
+      <div class="done-actions">
+        <a class="btn-primary" id="done-open" target="_blank" rel="noopener">Télécharger / Imprimer</a>
+        <button type="button" class="btn-secondary" id="done-email" hidden>Envoyer par e-mail</button>
+        <a class="btn-secondary" href="/new-project.html?mode=facture">Faire une autre facture</a>
+        <a class="btn-secondary" href="/index.html">Tableau de bord</a>
+      </div>
+      <output id="done-status" class="status-output" aria-live="polite"></output>
+    </div>
+  </div>
+
+  <aside class="preview-pane facture-only" aria-label="Aperçu de la facture">
+    <div class="preview-head">
+      <span>Aperçu de la facture</span>
+      <output class="preview-state" id="preview-state" aria-live="polite"></output>
+    </div>
+    <p class="preview-empty" id="preview-empty">Ajoutez une ligne avec une description et un prix pour voir la facture.</p>
+    <div class="preview-frame" id="preview-frame" hidden>
+      <iframe id="preview-iframe" title="Aperçu de la facture" sandbox="allow-same-origin" tabindex="-1"></iframe>
+    </div>
+    <div class="preview-actions only-small">
+      <button type="button" class="btn-primary" id="preview-create">Enregistrer la facture</button>
+      <button type="button" class="btn-secondary" id="preview-back">Retour à l'édition</button>
+    </div>
+  </aside>
   </div>
 </div>
 
@@ -431,7 +570,7 @@
   // Le serveur gratuit s'endort après un moment d'inactivité : on le réveille dès l'ouverture de la page.
   fetch(`${API_BASE}/../up`, { mode: 'no-cors' }).catch(() => {});
 
-  async function apiCall(path, method, body) {
+  async function apiCall(path, method, body, signal) {
     let response;
     try {
       response = await fetch(`${API_BASE}${path}`, {
@@ -442,8 +581,11 @@
           'Content-Type': 'application/json',
         },
         body: body ? JSON.stringify(body) : undefined,
+        signal,
       });
     } catch (networkError) {
+      // Un aperçu remplacé par un plus récent est annulé volontairement : ce n'est pas une panne.
+      if (networkError.name === 'AbortError') throw networkError;
       // Aucune réponse : le plus souvent le serveur gratuit est en train de se réveiller (environ une minute).
       throw new Error('Le serveur ne répond pas, il est peut-être en train de se réveiller. Attendez une minute puis réessayez.');
     }
@@ -482,7 +624,9 @@
   // Échéancier : un clic remplit la phrase des précisions de paiement.
   document.querySelectorAll('.clause-chip[data-schedule]').forEach((chip) => {
     chip.addEventListener('click', () => {
-      document.getElementById('quote-payment-terms').value = chip.dataset.schedule;
+      const field = document.getElementById('quote-payment-terms');
+      field.value = chip.dataset.schedule;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
     });
   });
 
@@ -493,6 +637,7 @@
       const clause = chip.dataset.text;
       if (field.value.includes(clause)) return;
       field.value = (field.value.trim() ? field.value.trim() + '\n' : '') + clause;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
     });
   });
 
@@ -540,6 +685,11 @@
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+
+    if (currentMode() === 'facture') {
+      await submitDirectInvoice();
+      return;
+    }
 
     // Les lignes sont vérifiées avant toute création, pour ne pas laisser un client sans devis.
     let quotePayload;
@@ -601,9 +751,204 @@
     } catch (error) {
       setStatus(`Erreur : ${error.message}`, 'error');
       submitButton.disabled = false;
-      submitButton.textContent = 'Créer le projet';
+      submitButton.textContent = submitLabel();
     }
   });
+
+  // ---------------------------------------------------------------------------
+  // Facture directe : pour un client sans téléphone ni e-mail, facture imprimée ou transmise en PDF.
+  // ---------------------------------------------------------------------------
+  function currentMode() { return document.body.dataset.mode; }
+  function submitLabel() { return currentMode() === 'facture' ? 'Enregistrer la facture' : 'Créer le projet'; }
+
+  const byId = (id) => document.getElementById(id);
+  const previewFrame = byId('preview-frame');
+  const previewIframe = byId('preview-iframe');
+  const previewEmpty = byId('preview-empty');
+  const previewState = byId('preview-state');
+  const viewEditButton = byId('view-edit');
+  const viewPreviewButton = byId('view-preview');
+  let invoiceCreated = false;
+  let previewTimer = null;
+  let previewRequest = null;
+
+  function todayLocal() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+  byId('invoice-date').value = todayLocal();
+
+  function directPayload(lines) {
+    const text = (id) => byId(id).value.trim() || null;
+    return {
+      ...lines,
+      name: byId('project-name').value.trim(),
+      client_name: byId('client-name').value.trim(),
+      client_email: text('client-email'),
+      client_phone: text('client-phone'),
+      client_address: text('client-address'),
+      currency: byId('quote-currency').value,
+      color: selectedColor(),
+      issued_on: byId('invoice-date').value || null,
+      due_days: Number(byId('invoice-due').value),
+      terms: text('invoice-notes'),
+      payment_methods: checkedPaymentMethods(),
+      payment_terms: text('quote-payment-terms'),
+      deposit_received: byId('invoice-deposit').value.trim() === '' ? null : Number(byId('invoice-deposit').value),
+    };
+  }
+
+  // La feuille est affichée à 860 px de large puis réduite pour tenir dans le volet.
+  function fitPreview() {
+    const doc = previewIframe.contentDocument;
+    if (!doc || !doc.documentElement || previewFrame.clientWidth === 0) return;
+    const height = Math.max(doc.documentElement.scrollHeight, 1123);
+    const scale = previewFrame.clientWidth / 860;
+    previewIframe.style.height = `${height}px`;
+    previewIframe.style.transform = `scale(${scale})`;
+    previewFrame.style.height = `${height * scale}px`;
+  }
+  previewIframe.addEventListener('load', fitPreview);
+  new ResizeObserver(fitPreview).observe(previewFrame);
+
+  function showEmptyPreview() {
+    previewFrame.hidden = true;
+    previewEmpty.hidden = false;
+    previewState.textContent = '';
+  }
+
+  async function refreshPreview() {
+    if (currentMode() !== 'facture' || invoiceCreated) return;
+
+    const lines = quoteLines.getPreviewPayload();
+    if (!lines) { showEmptyPreview(); return; }
+
+    if (previewRequest) previewRequest.abort();
+    previewRequest = new AbortController();
+    previewState.textContent = 'Mise à jour...';
+
+    try {
+      const result = await apiCall('/direct-invoices/preview', 'POST', directPayload(lines), previewRequest.signal);
+      previewEmpty.hidden = true;
+      previewFrame.hidden = false;
+      previewIframe.srcdoc = result.html;
+      previewState.textContent = '';
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      previewState.textContent = error.message;
+    }
+  }
+
+  // L'aperçu suit la saisie avec une courte pause, pour ne pas appeler le serveur à chaque touche.
+  function schedulePreview(delay) {
+    if (currentMode() !== 'facture' || invoiceCreated) return;
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(refreshPreview, delay === undefined ? 600 : delay);
+  }
+  form.addEventListener('input', () => schedulePreview());
+  form.addEventListener('change', () => schedulePreview());
+
+  // Petits écrans : « Éditer » et « Aperçu » se remplacent l'un l'autre.
+  function setView(view) {
+    document.body.dataset.view = view;
+    viewEditButton.setAttribute('aria-pressed', String(view === 'edit'));
+    viewPreviewButton.setAttribute('aria-pressed', String(view === 'preview'));
+    window.scrollTo(0, 0);
+    if (view === 'preview') refreshPreview();
+  }
+  viewEditButton.addEventListener('click', () => setView('edit'));
+  viewPreviewButton.addEventListener('click', () => setView('preview'));
+  byId('preview-back').addEventListener('click', () => setView('edit'));
+  // On repasse par le formulaire pour que les champs manquants soient signalés à l'écran.
+  byId('preview-create').addEventListener('click', () => { setView('edit'); form.requestSubmit(); });
+
+  function applyMode(mode) {
+    const direct = mode === 'facture';
+    document.body.dataset.mode = mode;
+    byId('page-title').textContent = direct ? 'Nouvelle facture directe' : 'Nouveau projet';
+    byId('project-name-label').textContent = direct ? 'Objet de la facture' : 'Nom du projet';
+    byId('project-name').placeholder = direct ? 'Ex : Installation électrique' : 'Ex : Refonte site vitrine';
+    byId('client-email-label').textContent = direct ? 'Email du client (facultatif)' : 'Email du client';
+    byId('client-email').required = !direct;
+    byId('quote-section-title').textContent = direct ? 'Prestations' : 'Devis';
+    submitButton.textContent = submitLabel();
+    statusOutput.textContent = '';
+    statusOutput.className = 'status-output';
+    setView('edit');
+    if (direct) schedulePreview(0);
+  }
+
+  document.querySelectorAll('input[name="doc-mode"]').forEach((radio) => {
+    radio.addEventListener('change', () => { if (radio.checked) applyMode(radio.value); });
+  });
+
+  async function submitDirectInvoice() {
+    let lines;
+    try {
+      lines = quoteLines.getPayload();
+    } catch (error) {
+      setStatus(`Erreur : ${error.message}`, 'error');
+      return;
+    }
+
+    submitButton.disabled = true;
+    submitButton.textContent = 'Enregistrement...';
+    setStatus('Enregistrement de la facture...', 'info');
+
+    try {
+      const result = await apiCall('/direct-invoices', 'POST', directPayload(lines));
+      showInvoiceCreated(result);
+    } catch (error) {
+      setStatus(`Erreur : ${error.message}`, 'error');
+      submitButton.disabled = false;
+      submitButton.textContent = submitLabel();
+    }
+  }
+
+  function showInvoiceCreated(result) {
+    invoiceCreated = true;
+    clearTimeout(previewTimer);
+    if (previewRequest) previewRequest.abort();
+
+    const amount = `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(Number(result.invoice.amount))} ${result.invoice.currency}`;
+    byId('done-title').textContent = `Facture ${result.invoice.reference} enregistrée`;
+    byId('done-text').textContent = result.client_has_email
+      ? `Montant : ${amount}. Elle est dans vos projets. Ouvrez-la pour l'imprimer ou l'enregistrer en PDF, ou envoyez-la par e-mail.`
+      : `Montant : ${amount}. Elle est dans vos projets. Ouvrez-la pour l'imprimer ou l'enregistrer en PDF.`;
+    byId('done-open').href = result.invoice_url;
+
+    const emailButton = byId('done-email');
+    emailButton.hidden = !result.client_has_email;
+    emailButton.addEventListener('click', async () => {
+      emailButton.disabled = true;
+      doneStatus('Envoi en cours...', 'info');
+      try {
+        const sent = await apiCall(`/projects/${result.project_id}/quotes/${result.quote_id}/invoice/resend`, 'POST');
+        doneStatus(sent.message, 'success');
+      } catch (error) {
+        doneStatus(`Erreur : ${error.message}`, 'error');
+      }
+      emailButton.disabled = false;
+    });
+
+    form.hidden = true;
+    document.querySelector('.mode-switch').hidden = true;
+    byId('page-title').textContent = 'Facture enregistrée';
+    byId('done-panel').hidden = false;
+    window.scrollTo(0, 0);
+  }
+
+  function doneStatus(message, type) {
+    const output = byId('done-status');
+    output.textContent = message;
+    output.className = `status-output ${type}`;
+  }
+
+  // Lien direct vers la facture directe : /new-project.html?mode=facture
+  if (new URLSearchParams(window.location.search).get('mode') === 'facture') {
+    byId('mode-facture').checked = true;
+    applyMode('facture');
+  }
 </script>
 
 </body>
