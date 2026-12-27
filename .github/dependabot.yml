@@ -1,0 +1,24 @@
+# Les alertes de sécurité sont regroupées dans une seule pull request par outil (PHP, JavaScript).
+# open-pull-requests-limit à 0 : pas de mises à jour de confort chaque semaine, seulement les correctifs de sécurité.
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    groups:
+      correctifs-securite-php:
+        applies-to: security-updates
+        patterns:
+          - "*"
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    groups:
+      correctifs-securite-javascript:
+        applies-to: security-updates
+        patterns:
+          - "*"
