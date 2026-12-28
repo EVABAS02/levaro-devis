@@ -118,14 +118,9 @@
                         </tr>
                     @endif
 
-                    <!-- Pied -->
+                    <!-- Espace de fin de carte -->
                     <tr>
-                        <td style="padding:28px 36px 32px;">
-                            <p style="margin:0; font-size:13px; color:#5B6472; text-align:center;">Merci pour votre
-                                confiance.</p>
-                            <p style="margin:6px 0 0; font-size:12px; color:#5B6472; text-align:center;">
-                                {{ $companyName }}</p>
-                        </td>
+                        <td style="height:32px; line-height:32px; font-size:0;">&nbsp;</td>
                     </tr>
 
                 </table>
