@@ -84,7 +84,7 @@
 
         .toolbar {
             text-align: center;
-            padding: 20px 16px 0;
+            padding: 16px 20px;
         }
 
         .toolbar button {
@@ -402,36 +402,10 @@
             color: var(--muted);
         }
 
-        /* Fin de page : signature, remerciement et pied restent groupés et collés en bas de la dernière page. */
+        /* Fin de page : la signature reste groupée et collés en bas de la dernière page. */
         .closing {
             margin-top: auto;
             break-inside: avoid;
-        }
-
-        .foot {
-            padding: 14px 40px;
-            background: var(--main);
-            color: var(--on-main);
-            text-align: center;
-        }
-
-        .thanks {
-            margin-top: 20px;
-            padding: 0 40px 16px;
-            text-align: center;
-            color: var(--muted);
-        }
-
-        .foot strong {
-            display: block;
-            font-size: 15px;
-        }
-
-        .foot span {
-            display: block;
-            margin-top: 2px;
-            font-size: 12px;
-            overflow-wrap: anywhere;
         }
 
         @media screen and (max-width: 820px) {
@@ -446,14 +420,16 @@
                 box-shadow: none;
             }
 
+            .toolbar button {
+                width: 100%;
+            }
+
             .band,
             .meta,
             .parties,
             .lines-wrap,
             .info,
-            .signature-row,
-            .foot,
-            .thanks {
+            .signature-row {
                 padding-left: 20px;
                 padding-right: 20px;
             }
@@ -555,11 +531,6 @@
 
             .sign-box img {
                 max-height: 44px;
-            }
-
-            .thanks {
-                margin-top: 8px;
-                padding-bottom: 10px;
             }
         }
 
@@ -754,15 +725,6 @@
                     <p class="sign-caption">Signature de l'émetteur</p>
                 </div>
             </section>
-
-            <p class="thanks">Merci pour votre confiance.</p>
-
-            <footer class="foot">
-                <strong>{{ $companyName }}</strong>
-                <span>
-                    {{ collect([$owner->phone, $owner->email])->filter(fn($value) => $filled($value))->implode(' · ') }}
-                </span>
-            </footer>
         </div>
 
     </main>
