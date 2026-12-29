@@ -16,6 +16,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('user', fn(\Illuminate\Http\Request $request) => $request->user());
 
+    // Avant la ressource : sinon « stats » serait lu comme l'identifiant d'un projet.
+    Route::get('projects/stats', [ProjectController::class, 'stats']);
     Route::apiResource('projects', ProjectController::class);
     Route::apiResource('clients', ClientController::class);
 
@@ -75,3 +77,4 @@ Route::middleware('auth:sanctum')->group(function () {
         return response()->json($request->user());
     });
 });
+

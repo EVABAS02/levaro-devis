@@ -26,7 +26,7 @@ class ProjectIsolationTest extends TestCase
         $response = $this->actingAs($userA, 'sanctum')->getJson('/api/projects');
 
         $response->assertStatus(200)
-            ->assertJsonCount(1)
+            ->assertJsonCount(1, 'data')
             ->assertJsonFragment(['name' => 'Projet de A'])
             ->assertJsonMissing(['name' => 'Projet de B']);
     }
