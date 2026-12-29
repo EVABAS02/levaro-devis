@@ -25,7 +25,7 @@
                                 envoyé un devis pour le projet
                                 <strong style="color: #1B1E1D;">{{ $invitation->project->name }}</strong>, d'un montant
                                 de
-                                <strong style="color: #00897B;">{{ number_format($quote->amount, 0, ',', ' ') }}
+                                <strong style="color: #00897B;">{{ \App\Support\Money::format($quote->amount) }}
                                     {{ $quote->currency }}</strong>.
                             </p>
 

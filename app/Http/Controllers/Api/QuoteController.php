@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\Quote;
+use App\Support\Currencies;
 use App\Support\QuoteTotals;
 use App\Support\PaymentMethods;
 use App\Support\QuoteTypes;
@@ -29,7 +30,7 @@ class QuoteController extends Controller
 
         $validated = $request->validate([
             'amount' => ['required_without:items', 'numeric', 'min:0'],
-            'currency' => ['nullable', 'string', 'size:3'],
+            'currency' => ['nullable', Rule::in(Currencies::codes())],
             'type' => ['nullable', Rule::in(QuoteTypes::keys())],
             'custom_type' => ['nullable', 'string', 'max:80', 'required_if:type,' . QuoteTypes::OTHER],
             ...$this->detailRules(),
@@ -106,7 +107,7 @@ class QuoteController extends Controller
 
         $validated = $request->validate([
             'amount' => ['sometimes', 'numeric', 'min:0'],
-            'currency' => ['nullable', 'string', 'size:3'],
+            'currency' => ['nullable', Rule::in(Currencies::codes())],
             'type' => ['nullable', Rule::in(QuoteTypes::keys())],
             'custom_type' => ['nullable', 'string', 'max:80', 'required_if:type,' . QuoteTypes::OTHER],
             ...$this->detailRules(),

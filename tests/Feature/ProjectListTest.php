@@ -20,14 +20,14 @@ class ProjectListTest extends TestCase
         return Project::factory()->create(['user_id' => $user->id, 'client_id' => $client->id, 'name' => $name]);
     }
 
-    private function directInvoiceFor(Quote $quote, int $amount): void
+    private function invoiceFor(Quote $quote, int $amount, string $currency = 'XOF', bool $direct = false)
     {
-        $quote->invoice()->create([
+        return $quote->invoice()->create([
             'reference' => 'FAC-' . $quote->id,
             'amount' => $amount,
-            'currency' => 'XOF',
+            'currency' => $currency,
             'status' => 'sent',
-            'direct' => true,
+            'direct' => $direct,
             'sent_at' => now(),
             'due_date' => now()->addDays(30)->toDateString(),
         ]);
@@ -58,7 +58,8 @@ class ProjectListTest extends TestCase
         Quote::factory()->create(['project_id' => $this->projectFor($user)->id, 'status' => 'pending', 'amount' => 100]);
 
         // Accepté.
-        Quote::factory()->create(['project_id' => $this->projectFor($user)->id, 'status' => 'accepted', 'amount' => 1000]);
+        $accepted = Quote::factory()->create(['project_id' => $this->projectFor($user)->id, 'status' => 'accepted', 'amount' => 1000]);
+        $this->invoiceFor($accepted, 1000);
 
         // Refusé.
         Quote::factory()->create(['project_id' => $this->projectFor($user)->id, 'status' => 'declined', 'amount' => 200]);
@@ -68,7 +69,7 @@ class ProjectListTest extends TestCase
 
         // Facture directe : acceptée, mais hors du taux d'acceptation.
         $direct = Quote::factory()->create(['project_id' => $this->projectFor($user)->id, 'status' => 'accepted', 'amount' => 500]);
-        $this->directInvoiceFor($direct, 500);
+        $this->invoiceFor($direct, 500, 'XOF', true);
 
         // Seul le devis le plus récent compte : l'ancien devis refusé est remplacé par un devis en attente.
         $renewed = $this->projectFor($user);
@@ -82,8 +83,25 @@ class ProjectListTest extends TestCase
                 'pending' => 2,
                 // 5 projets hors facture directe, dont 1 accepté : 20 %.
                 'acceptance_rate' => 20,
-                // Devis acceptés, facture directe comprise : 1000 + 500.
-                'invoiced_total' => 1500,
+            ]);
+    }
+
+    public function test_invoiced_this_month_is_given_per_currency_and_leaves_out_older_invoices()
+    {
+        $user = User::factory()->create();
+
+        $this->invoiceFor(Quote::factory()->create(['project_id' => $this->projectFor($user)->id, 'status' => 'accepted']), 1000, 'XOF');
+        $this->invoiceFor(Quote::factory()->create(['project_id' => $this->projectFor($user)->id, 'status' => 'accepted']), 500, 'XOF', true);
+        $this->invoiceFor(Quote::factory()->create(['project_id' => $this->projectFor($user)->id, 'status' => 'accepted']), 200, 'USD');
+
+        $old = $this->invoiceFor(Quote::factory()->create(['project_id' => $this->projectFor($user)->id, 'status' => 'accepted']), 9999, 'EUR');
+        $old->forceFill(['created_at' => now()->subMonths(2)])->save();
+
+        $this->actingAs($user, 'sanctum')->getJson('/api/projects/stats')
+            ->assertOk()
+            ->assertJsonPath('invoiced_this_month', [
+                ['currency' => 'USD', 'total' => 200],
+                ['currency' => 'XOF', 'total' => 1500],
             ]);
     }
 
@@ -96,6 +114,6 @@ class ProjectListTest extends TestCase
 
         $this->actingAs($user, 'sanctum')->getJson('/api/projects/stats')
             ->assertOk()
-            ->assertJson(['projects' => 0, 'pending' => 0, 'acceptance_rate' => 0, 'invoiced_total' => 0]);
+            ->assertJson(['projects' => 0, 'pending' => 0, 'acceptance_rate' => 0, 'invoiced_this_month' => []]);
     }
 }

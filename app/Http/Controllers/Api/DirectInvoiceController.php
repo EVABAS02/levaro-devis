@@ -10,6 +10,7 @@ use App\Models\Quote;
 use App\Models\QuoteItem;
 use App\Models\User;
 use App\Services\InvoiceSender;
+use App\Support\Currencies;
 use App\Support\InvoiceColors;
 use App\Support\InvoiceNumbers;
 use App\Support\PaymentMethods;
@@ -231,7 +232,7 @@ class DirectInvoiceController extends Controller
             'client_email' => ['nullable', 'email', 'max:255'],
             'client_phone' => ['nullable', 'string', 'max:30'],
             'client_address' => ['nullable', 'string', 'max:255'],
-            'currency' => ['nullable', 'string', 'size:3'],
+            'currency' => ['nullable', Rule::in(Currencies::codes())],
             'color' => ['nullable', Rule::in(InvoiceColors::PALETTE)],
             'issued_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2020-01-01', 'before_or_equal:' . now()->addYear()->toDateString()],
             'due_days' => ['nullable', 'integer', Rule::in(self::DUE_CHOICES)],

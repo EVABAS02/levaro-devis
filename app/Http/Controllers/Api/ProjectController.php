@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Project;
+use App\Support\Currencies;
 use App\Support\InvoiceColors;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -45,10 +46,22 @@ class ProjectController extends Controller
             })
             ->selectRaw("sum(case when quotes.status = 'pending' then 1 else 0 end) as pending")
             ->selectRaw("sum(case when quotes.status = 'accepted' then 1 else 0 end) as accepted")
-            ->selectRaw("sum(case when quotes.status = 'accepted' then quotes.amount else 0 end) as invoiced_total")
             ->selectRaw('sum(case when invoices.direct = ? then 1 else 0 end) as direct', [true])
             ->selectRaw("sum(case when quotes.status = 'accepted' and invoices.direct = ? then 1 else 0 end) as accepted_direct", [true])
             ->first();
+
+        // Facturé ce mois, devise par devise : additionner des FCFA et des dollars n'a pas de sens.
+        $invoicedThisMonth = DB::table('invoices')
+            ->join('quotes', 'quotes.id', '=', 'invoices.quote_id')
+            ->join('projects', 'projects.id', '=', 'quotes.project_id')
+            ->where('projects.user_id', $userId)
+            ->where('invoices.created_at', '>=', now()->startOfMonth())
+            ->groupBy('invoices.currency')
+            ->orderBy('invoices.currency')
+            ->selectRaw('invoices.currency, sum(invoices.amount) as total')
+            ->get()
+            ->map(fn($row) => ['currency' => $row->currency, 'total' => (float) $row->total])
+            ->all();
 
         $projectsCount = $request->user()->projects()->count();
         $directCount = (int) $totals->direct;
@@ -61,7 +74,7 @@ class ProjectController extends Controller
             'projects' => $projectsCount,
             'pending' => (int) $totals->pending,
             'acceptance_rate' => $quoteProjectsCount > 0 ? (int) round($acceptedQuotes / $quoteProjectsCount * 100) : 0,
-            'invoiced_total' => (float) $totals->invoiced_total,
+            'invoiced_this_month' => $invoicedThisMonth,
         ]);
     }
 
@@ -72,7 +85,7 @@ class ProjectController extends Controller
             'client_id' => ['required', Rule::exists('clients', 'id')->where('user_id', $request->user()->id)],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'currency' => ['nullable', 'string', 'size:3'],
+            'currency' => ['nullable', Rule::in(Currencies::codes())],
             'locale' => ['nullable', 'string', 'max:5'],
             'color' => ['nullable', Rule::in(InvoiceColors::PALETTE)],
         ]);

@@ -15,7 +15,7 @@
               <h1 style="font-size: 22px; color: #1B1E1D; margin: 0 0 16px 0; font-weight: 700;">Devis décliné</h1>
               <p style="color: #4A4D4B; font-size: 15px; line-height: 1.6; margin: 0 0 24px 0;">
                 Le client <strong style="color: #1B1E1D;">{{ $quote->project->client->name }}</strong> a décliné le devis
-                <strong style="color: #1B1E1D;">{{ $quote->reference }}</strong> (<span style="font-weight: 600; color: #1B1E1D;">{{ number_format($quote->amount, 0, ',', ' ') }} {{ $quote->currency }}</span>).
+                <strong style="color: #1B1E1D;">{{ $quote->reference }}</strong> (<span style="font-weight: 600; color: #1B1E1D;">{{ \App\Support\Money::format($quote->amount) }} {{ $quote->currency }}</span>).
               </p>
 
               <!-- Alerte raison en Coral (#FF6F61) -->

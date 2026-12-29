@@ -101,7 +101,7 @@
 
   function formatAmount(amount, currency) {
     if (amount == null) return '—';
-    return new Intl.NumberFormat('fr-FR').format(amount) + ' ' + (currency || 'XOF');
+    return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(amount) + ' ' + (currency || 'XOF');
   }
 
   const listEl = document.getElementById('projects-list');
@@ -148,6 +148,33 @@
     nextPage++;
   }
 
+  // Une ligne par devise, jamais de somme entre devises. Au-delà de 3 devises, le reste est résumé.
+  function renderInvoicedThisMonth(totals) {
+    const el = document.getElementById('stat-invoiced');
+    el.innerHTML = '';
+
+    if (totals.length === 0) {
+      el.textContent = '—';
+      return;
+    }
+
+    const shown = totals.slice(0, 3);
+    shown.forEach((entry) => {
+      const line = document.createElement('span');
+      line.style.display = 'block';
+      if (totals.length > 1) line.style.fontSize = '20px';
+      line.textContent = formatAmount(entry.total, entry.currency);
+      el.appendChild(line);
+    });
+
+    if (totals.length > shown.length) {
+      const more = document.createElement('span');
+      more.style.cssText = 'display:block; font-size:14px;';
+      more.textContent = `et ${totals.length - shown.length} autre(s) devise(s)`;
+      el.appendChild(more);
+    }
+  }
+
   async function loadDashboard() {
     try {
       const user = await apiCall('/user');
@@ -158,9 +185,7 @@
       document.getElementById('stat-projects').textContent = stats.projects;
       document.getElementById('stat-pending').textContent = stats.pending;
       document.getElementById('stat-rate').textContent = `${stats.acceptance_rate}%`;
-      document.getElementById('stat-invoiced').textContent = stats.invoiced_total > 0
-        ? new Intl.NumberFormat('fr-FR').format(stats.invoiced_total) + ' XOF'
-        : '—';
+      renderInvoicedThisMonth(stats.invoiced_this_month);
 
       listEl.innerHTML = '';
       nextPage = 1;
