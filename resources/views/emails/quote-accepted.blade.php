@@ -2,7 +2,7 @@
      Variables : $quote, $user (l'émetteur). Rien ne s'affiche si aucune condition n'est renseignée. --}}
 @php
     $filled = fn($value) => trim((string) $value) !== '';
-    $money = fn($value) => number_format((float) $value, 0, ',', ' ') . ' ' . $quote->currency;
+    $money = fn($value) => \App\Support\Money::format($value) . ' ' . $quote->currency;
     $validUntil = $quote->valid_days ? $quote->created_at->copy()->addDays($quote->valid_days) : null;
     $deposit =
         (float) $quote->deposit_percent > 0

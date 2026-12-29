@@ -74,7 +74,7 @@
                                         </p>
                                         <p
                                             style="margin:0; font-size:26px; color:{{ $colors['ink'] }}; font-weight:bold;">
-                                            {{ number_format($payable, 0, ',', ' ') }}
+                                            {{ \App\Support\Money::format($payable) }}
                                             {{ $invoice->currency }}
                                         </p>
                                         <p style="margin:6px 0 0; font-size:13px; color:{{ $colors['ink'] }};">À

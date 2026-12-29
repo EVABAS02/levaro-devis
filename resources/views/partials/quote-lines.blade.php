@@ -1,7 +1,7 @@
 {{-- Tableau des lignes d'un devis, avec sous-total, remise et TVA. Styles en ligne : utilisé dans les emails et le portail.
      Variables : $quote (avec items), $colors (teintes de InvoiceColors), $fallbackLabel (libellé si le devis n'a pas de lignes) --}}
 @php
-    $money = fn($value) => number_format((float) $value, 0, ',', ' ') . ' ' . $quote->currency;
+    $money = fn($value) => \App\Support\Money::format($value) . ' ' . $quote->currency;
     $head =
         'padding:0 0 8px; font-size:12px; color:#8A8D8B; text-transform:uppercase; letter-spacing:0.04em; border-bottom:1px solid #E3DDCC;';
     $cell = 'padding:12px 0; font-size:14px; color:#1B1E1D; border-bottom:1px solid #F1F0EA; vertical-align:top;';

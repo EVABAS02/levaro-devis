@@ -143,7 +143,7 @@
             </div>
             <p class="label" style="margin-top:20px;">Total à payer</p>
         @endif
-        <p class="amount">{{ number_format($quote->amount, 0, ',', ' ') }} {{ $quote->currency }}</p>
+        <p class="amount">{{ \App\Support\Money::format($quote->amount) }} {{ $quote->currency }}</p>
 
         @include('partials.quote-conditions', ['quote' => $quote, 'user' => $invitation->project->user])
 

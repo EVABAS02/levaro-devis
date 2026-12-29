@@ -7,7 +7,7 @@
     $owner = $project->user;
     $colors = \App\Support\InvoiceColors::shades($project->color);
     $filled = fn($value) => trim((string) $value) !== '';
-    $money = fn($value) => number_format((float) $value, 0, ',', ' ') . ' ' . $invoice->currency;
+    $money = fn($value) => \App\Support\Money::format($value) . ' ' . $invoice->currency;
     $quantity = fn($value) => \App\Support\QuoteTotals::quantity($value);
     $companyName = $owner->company_name ?: $owner->name;
     $isPaid = $invoice->status === 'paid';
