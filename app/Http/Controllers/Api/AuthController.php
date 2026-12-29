@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\EmailVerification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
@@ -12,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function register(Request $request)
+    public function register(Request $request, EmailVerification $verification)
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -30,11 +31,14 @@ class AuthController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
-        $token = $user->createToken('dashboard')->plainTextToken;
+        // Pas de jeton ici : le compte ne sert à rien tant que l'adresse n'est pas confirmée.
+        $mailSent = $verification->send($user);
 
         return response()->json([
-            'user' => $user,
-            'token' => $token,
+            'message' => $mailSent
+                ? 'Compte créé. Un e-mail de confirmation vient de vous être envoyé.'
+                : "Compte créé, mais l'e-mail de confirmation n'a pas pu être envoyé. Utilisez « Renvoyer l'e-mail ».",
+            'email' => $user->email,
         ], 201);
     }
 
@@ -53,6 +57,13 @@ class AuthController extends Controller
             ]);
         }
 
+        if (!$user->email_verified_at) {
+            return response()->json([
+                'message' => "Confirmez votre adresse e-mail avant de vous connecter. Le lien a été envoyé à l'inscription.",
+                'needs_verification' => true,
+            ], 403);
+        }
+
         $this->deleteExpiredTokens();
 
         $token = $user->createToken('dashboard')->plainTextToken;
@@ -61,6 +72,24 @@ class AuthController extends Controller
             'user' => $user,
             'token' => $token,
         ]);
+    }
+
+    /**
+     * La réponse est la même que le compte existe ou non, pour ne pas révéler quelles adresses sont inscrites.
+     */
+    public function resendVerification(Request $request, EmailVerification $verification)
+    {
+        $validated = $request->validate(['email' => ['required', 'email']]);
+
+        $user = User::where('email', $validated['email'])->first();
+
+        if ($user && !$user->email_verified_at) {
+            $verification->send($user);
+        }
+
+        return response()->json([
+            'message' => "Si ce compte existe et n'est pas encore confirmé, un e-mail vient de partir.",
+        ], 202);
     }
 
     /**

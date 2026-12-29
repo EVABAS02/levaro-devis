@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class AuthThrottleTest extends TestCase
@@ -25,6 +26,8 @@ class AuthThrottleTest extends TestCase
 
     public function test_register_is_blocked_after_ten_accounts_from_the_same_address()
     {
+        Http::fake(['api.brevo.com/*' => Http::response(['messageId' => 'test'], 201)]);
+
         for ($i = 0; $i < 10; $i++) {
             $this->postJson('/api/register', [
                 'name' => "Utilisateur {$i}",

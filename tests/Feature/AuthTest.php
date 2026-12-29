@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -12,6 +13,8 @@ class AuthTest extends TestCase
 
     public function test_user_can_register()
     {
+        Http::fake(['api.brevo.com/*' => Http::response(['messageId' => 'test'], 201)]);
+
         $response = $this->postJson('/api/register', [
             'name' => 'Léon Test',
             'email' => 'leon@test.com',
@@ -20,7 +23,8 @@ class AuthTest extends TestCase
         ]);
 
         $response->assertStatus(201)
-            ->assertJsonStructure(['user', 'token']);
+            ->assertJson(['email' => 'leon@test.com'])
+            ->assertJsonMissingPath('token');
 
         $this->assertDatabaseHas('users', ['email' => 'leon@test.com']);
     }

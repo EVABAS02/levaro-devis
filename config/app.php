@@ -55,6 +55,11 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     /*
+    | Adresse du tableau de bord (Firebase), vers laquelle renvoie la page « adresse confirmée ».
+    */
+    'dashboard_url' => env('DASHBOARD_URL', 'https://levaro-dashboard.web.app'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------

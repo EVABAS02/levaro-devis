@@ -55,6 +55,12 @@ class AppServiceProvider extends ServiceProvider
         // L'aperçu est demandé après chaque pause de frappe, sans rien enregistrer.
         RateLimiter::for('invoice-preview', fn(Request $request) => Limit::perMinute(120)->by('user:' . $request->user()?->id));
 
+        // Chaque renvoi est un vrai e-mail Brevo : plafond par adresse demandée et par IP.
+        RateLimiter::for('verification-resend', fn(Request $request) => [
+            Limit::perHour(5)->by(strtolower((string) $request->input('email')) . '|' . $request->ip()),
+            Limit::perHour(20)->by($request->ip()),
+        ]);
+
         RateLimiter::for('register', fn(Request $request) => Limit::perHour(10)->by($request->ip()));
     }
 }
