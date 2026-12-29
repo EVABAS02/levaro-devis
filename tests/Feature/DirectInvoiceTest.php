@@ -273,8 +273,8 @@ class DirectInvoiceTest extends TestCase
 
         $this->actingAs($user, 'sanctum')->getJson('/api/projects')
             ->assertOk()
-            ->assertJsonPath('0.quotes.0.invoice.direct', true)
-            ->assertJsonPath('0.client.email', null);
+            ->assertJsonPath('data.0.quotes.0.invoice.direct', true)
+            ->assertJsonPath('data.0.client.email', null);
     }
 
     public function test_the_page_of_an_invoice_from_a_normal_quote_is_unchanged()

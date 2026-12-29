@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Levaro — Tableau de bord</title>
+<title>Levaro-Tableau de bord</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -53,6 +53,9 @@
     <div id="projects-list">
       <p style="padding:20px; color:#8A8D8B;">Chargement...</p>
     </div>
+    <div style="text-align:center; padding:16px;">
+      <button id="more-btn" class="btn-secondary" style="display:none;">Voir plus</button>
+    </div>
   </div>
 </div>
 
@@ -101,127 +104,135 @@
     return new Intl.NumberFormat('fr-FR').format(amount) + ' ' + (currency || 'XOF');
   }
 
+  const listEl = document.getElementById('projects-list');
+  const moreButton = document.getElementById('more-btn');
+  let nextPage = 1;
+
+  function projectRow(project) {
+    const latestQuote = project.quotes && project.quotes[0];
+    const displayStatus = latestQuote?.status === 'accepted' ? 'invoiced' : latestQuote?.status;
+    // Facture directe : pas de devis envoyé au client, la facture est faite tout de suite.
+    const direct = Boolean(latestQuote?.invoice?.direct);
+    const status = latestQuote ? (direct && displayStatus === 'invoiced' ? { label: 'Facture directe', cls: 'pill-navy' } : statusLabels[displayStatus]) : null;
+
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `
+      <span class="project-name">${escapeHtml(project.name)}</span>
+      <span class="client-name">${escapeHtml(project.client?.name ?? '—')}</span>
+      <span class="amount">${latestQuote ? formatAmount(latestQuote.amount, latestQuote.currency) : '—'}</span>
+      <span class="pill ${status ? status.cls : 'pill-brass'}">${status ? status.label : 'Sans devis'}</span>
+      <span style="display:flex; gap:12px; align-items:center;">
+        ${latestQuote?.status === 'pending' ? `<button class="send-invite-btn" data-id="${project.id}" style="background:none; border:none; color:var(--orange); cursor:pointer; font-size:13px; font-weight:700;">Envoyer au client</button>` : ''}
+        ${latestQuote?.status === 'accepted' && direct ? `<button class="open-invoice-btn" data-project="${project.id}" data-quote="${latestQuote.id}" style="background:none; border:none; color:var(--orange); cursor:pointer; font-size:13px; font-weight:700;">Ouvrir la facture</button>` : ''}
+        ${latestQuote?.status === 'accepted' && (!direct || project.client?.email) ? `<button class="resend-invoice-btn" data-project="${project.id}" data-quote="${latestQuote.id}" data-email="${escapeHtml(project.client?.email ?? '')}" style="background:none; border:none; color:var(--orange); cursor:pointer; font-size:13px; font-weight:700;">Renvoyer la facture</button>` : ''}
+        <a href="/edit-project.html?id=${project.id}" style="color:var(--navy-light); font-size:13px; text-decoration:none; font-weight:700;">Modifier</a>
+        <button class="delete-btn" data-id="${project.id}" style="background:none; border:none; color:#B4B2A9; cursor:pointer; font-size:13px; font-weight:600;">Supprimer</button>
+      </span>
+    `;
+    return row;
+  }
+
+  // Le serveur envoie les projets 20 par 20 : on ajoute la page suivante sous celles déjà affichées.
+  async function loadNextProjects() {
+    const page = await apiCall(`/projects?page=${nextPage}`);
+
+    if (nextPage === 1 && page.data.length === 0) {
+      listEl.innerHTML = '<p style="padding:20px; color:#8A8D8B;">Aucun projet pour l\'instant — crée ton premier projet.</p>';
+    }
+
+    page.data.forEach((project) => listEl.appendChild(projectRow(project)));
+
+    // Le style de la classe force l'affichage : l'attribut « hidden » seul ne suffirait pas à masquer le bouton.
+    moreButton.style.display = page.next_page_url ? '' : 'none';
+    nextPage++;
+  }
+
   async function loadDashboard() {
     try {
       const user = await apiCall('/user');
       document.getElementById('user-greeting').textContent = user.name;
 
-      const projects = await apiCall('/projects');
-
-      document.getElementById('stat-projects').textContent = projects.length;
-
-      let pendingCount = 0;
-      let acceptedCount = 0;
-      // Le taux d'acceptation ne porte que sur les devis : une facture directe n'a pas de devis à accepter.
-      let quoteProjectsCount = 0;
-
-      const listEl = document.getElementById('projects-list');
-      listEl.innerHTML = '';
-
-      if (projects.length === 0) {
-        listEl.innerHTML = '<p style="padding:20px; color:#8A8D8B;">Aucun projet pour l\'instant — crée ton premier projet.</p>';
-      }
-
-      projects.forEach((project) => {
-        const latestQuote = project.quotes && project.quotes[0];
-        const displayStatus = latestQuote?.status === 'accepted' ? 'invoiced' : latestQuote?.status;
-        // Facture directe : pas de devis envoyé au client, la facture est faite tout de suite.
-        const direct = Boolean(latestQuote?.invoice?.direct);
-        const status = latestQuote ? (direct && displayStatus === 'invoiced' ? { label: 'Facture directe', cls: 'pill-navy' } : statusLabels[displayStatus]) : null;
-
-        if (latestQuote?.status === 'pending') pendingCount++;
-        if (!direct) quoteProjectsCount++;
-        if (latestQuote?.status === 'accepted' && !direct) acceptedCount++;
-
-        const row = document.createElement('div');
-        row.className = 'row';
-        row.innerHTML = `
-          <span class="project-name">${escapeHtml(project.name)}</span>
-          <span class="client-name">${escapeHtml(project.client?.name ?? '—')}</span>
-          <span class="amount">${latestQuote ? formatAmount(latestQuote.amount, latestQuote.currency) : '—'}</span>
-          <span class="pill ${status ? status.cls : 'pill-brass'}">${status ? status.label : 'Sans devis'}</span>
-          <span style="display:flex; gap:12px; align-items:center;">
-            ${latestQuote?.status === 'pending' ? `<button class="send-invite-btn" data-id="${project.id}" style="background:none; border:none; color:var(--orange); cursor:pointer; font-size:13px; font-weight:700;">Envoyer au client</button>` : ''}
-            ${latestQuote?.status === 'accepted' && direct ? `<button class="open-invoice-btn" data-project="${project.id}" data-quote="${latestQuote.id}" style="background:none; border:none; color:var(--orange); cursor:pointer; font-size:13px; font-weight:700;">Ouvrir la facture</button>` : ''}
-            ${latestQuote?.status === 'accepted' && (!direct || project.client?.email) ? `<button class="resend-invoice-btn" data-project="${project.id}" data-quote="${latestQuote.id}" data-email="${escapeHtml(project.client?.email ?? '')}" style="background:none; border:none; color:var(--orange); cursor:pointer; font-size:13px; font-weight:700;">Renvoyer la facture</button>` : ''}
-            <a href="/edit-project.html?id=${project.id}" style="color:var(--navy-light); font-size:13px; text-decoration:none; font-weight:700;">Modifier</a>
-            <button class="delete-btn" data-id="${project.id}" style="background:none; border:none; color:#B4B2A9; cursor:pointer; font-size:13px; font-weight:600;">Supprimer</button>
-          </span>
-        `;
-        listEl.appendChild(row);
-      });
-
-      document.getElementById('stat-pending').textContent = pendingCount;
-      const rate = quoteProjectsCount ? Math.round((acceptedCount / quoteProjectsCount) * 100) : 0;
-      document.getElementById('stat-rate').textContent = `${rate}%`;
-
-      const invoicedTotal = projects.reduce((sum, p) => {
-        const q = p.quotes && p.quotes[0];
-        return q?.status === 'accepted' ? sum + Number(q.amount) : sum;
-      }, 0);
-      document.getElementById('stat-invoiced').textContent = invoicedTotal > 0
-        ? new Intl.NumberFormat('fr-FR').format(invoicedTotal) + ' XOF'
+      // Les chiffres portent sur tous les projets : ils sont calculés par le serveur, pas sur la page affichée.
+      const stats = await apiCall('/projects/stats');
+      document.getElementById('stat-projects').textContent = stats.projects;
+      document.getElementById('stat-pending').textContent = stats.pending;
+      document.getElementById('stat-rate').textContent = `${stats.acceptance_rate}%`;
+      document.getElementById('stat-invoiced').textContent = stats.invoiced_total > 0
+        ? new Intl.NumberFormat('fr-FR').format(stats.invoiced_total) + ' XOF'
         : '—';
 
-      document.querySelectorAll('.delete-btn').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          if (!confirm('Supprimer ce projet ?')) return;
-          await apiCall(`/projects/${btn.dataset.id}`, 'DELETE');
-          loadDashboard();
-        });
-      });
-
-      document.querySelectorAll('.send-invite-btn').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          btn.disabled = true;
-          btn.textContent = 'Envoi...';
-          try {
-            const result = await apiCall(`/projects/${btn.dataset.id}/invitations`, 'POST');
-            alert(result.message);
-          } catch (error) {
-            alert(`Erreur : ${error.message}`);
-          }
-          loadDashboard();
-        });
-      });
-
-      document.querySelectorAll('.open-invoice-btn').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          // La fenêtre est ouverte tout de suite : un navigateur bloque celle ouverte après une attente.
-          const page = window.open('', '_blank');
-          btn.disabled = true;
-          try {
-            const result = await apiCall(`/projects/${btn.dataset.project}/quotes/${btn.dataset.quote}/invoice/link`, 'GET');
-            if (page) page.location.href = result.url; else window.location.href = result.url;
-          } catch (error) {
-            if (page) page.close();
-            alert(`Erreur : ${error.message}`);
-          }
-          btn.disabled = false;
-        });
-      });
-
-      document.querySelectorAll('.resend-invoice-btn').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          if (!confirm(`Renvoyer la facture à ${btn.dataset.email} ?`)) return;
-          btn.disabled = true;
-          btn.textContent = 'Envoi...';
-          try {
-            const result = await apiCall(`/projects/${btn.dataset.project}/quotes/${btn.dataset.quote}/invoice/resend`, 'POST');
-            alert(result.message);
-          } catch (error) {
-            alert(`Erreur : ${error.message}`);
-          }
-          btn.disabled = false;
-          btn.textContent = 'Renvoyer la facture';
-        });
-      });
+      listEl.innerHTML = '';
+      nextPage = 1;
+      await loadNextProjects();
 
     } catch (error) {
       console.error(error);
-      document.getElementById('projects-list').innerHTML = `<p style="padding:20px; color:var(--danger);">Erreur de chargement : ${escapeHtml(error.message)}</p>`;
+      listEl.innerHTML = `<p style="padding:20px; color:var(--danger);">Erreur de chargement : ${escapeHtml(error.message)}</p>`;
     }
   }
+
+  moreButton.addEventListener('click', async () => {
+    moreButton.disabled = true;
+    try {
+      await loadNextProjects();
+    } catch (error) {
+      alert(`Erreur : ${error.message}`);
+    }
+    moreButton.disabled = false;
+  });
+
+  // Un seul écouteur pour toute la liste : les lignes ajoutées par « Voir plus » fonctionnent sans être reliées une à une.
+  listEl.addEventListener('click', async (event) => {
+    const btn = event.target.closest('button');
+    if (!btn) return;
+
+    if (btn.classList.contains('delete-btn')) {
+      if (!confirm('Supprimer ce projet ?')) return;
+      await apiCall(`/projects/${btn.dataset.id}`, 'DELETE');
+      loadDashboard();
+    }
+
+    if (btn.classList.contains('send-invite-btn')) {
+      btn.disabled = true;
+      btn.textContent = 'Envoi...';
+      try {
+        const result = await apiCall(`/projects/${btn.dataset.id}/invitations`, 'POST');
+        alert(result.message);
+      } catch (error) {
+        alert(`Erreur : ${error.message}`);
+      }
+      loadDashboard();
+    }
+
+    if (btn.classList.contains('open-invoice-btn')) {
+      // La fenêtre est ouverte tout de suite : un navigateur bloque celle ouverte après une attente.
+      const page = window.open('', '_blank');
+      btn.disabled = true;
+      try {
+        const result = await apiCall(`/projects/${btn.dataset.project}/quotes/${btn.dataset.quote}/invoice/link`, 'GET');
+        if (page) page.location.href = result.url; else window.location.href = result.url;
+      } catch (error) {
+        if (page) page.close();
+        alert(`Erreur : ${error.message}`);
+      }
+      btn.disabled = false;
+    }
+
+    if (btn.classList.contains('resend-invoice-btn')) {
+      if (!confirm(`Renvoyer la facture à ${btn.dataset.email} ?`)) return;
+      btn.disabled = true;
+      btn.textContent = 'Envoi...';
+      try {
+        const result = await apiCall(`/projects/${btn.dataset.project}/quotes/${btn.dataset.quote}/invoice/resend`, 'POST');
+        alert(result.message);
+      } catch (error) {
+        alert(`Erreur : ${error.message}`);
+      }
+      btn.disabled = false;
+      btn.textContent = 'Renvoyer la facture';
+    }
+  });
 
   document.getElementById('logout-btn').addEventListener('click', async () => {
     await apiCall('/logout', 'POST').catch(() => {});
