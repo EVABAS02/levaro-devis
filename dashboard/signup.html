@@ -22,6 +22,12 @@
 
     <p class="auth-error" id="error-box"></p>
 
+    <div id="confirm-box" style="display:none; text-align:center;">
+      <p id="confirm-text" style="font-size:16px; line-height:1.6; font-weight:600;"></p>
+      <button type="button" class="btn-primary" id="resend-btn" style="width:100%; margin-top:24px;">Renvoyer l'e-mail</button>
+      <p id="resend-status" style="margin-top:16px; font-size:14px; font-weight:600;"></p>
+    </div>
+
     <form id="signup-form">
       <div class="form-group">
         <label for="name">Nom</label>
@@ -53,6 +59,30 @@
 const API_BASE = 'https://levaro-devis.onrender.com/api';
   const form = document.getElementById('signup-form');
   const errorBox = document.getElementById('error-box');
+  const resendButton = document.getElementById('resend-btn');
+  const resendStatus = document.getElementById('resend-status');
+  let registeredEmail = '';
+
+  resendButton.addEventListener('click', async () => {
+    resendStatus.textContent = '';
+    resendButton.disabled = true;
+
+    try {
+      const response = await fetch(`${API_BASE}/email/resend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ email: registeredEmail }),
+      });
+
+      resendStatus.textContent = response.status === 429
+        ? 'Trop de demandes. Réessayez dans une heure.'
+        : "E-mail renvoyé. Pensez à regarder dans les courriers indésirables.";
+    } catch (error) {
+      resendStatus.textContent = "Envoi impossible pour le moment. Réessayez dans un instant.";
+    } finally {
+      resendButton.disabled = false;
+    }
+  });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -77,8 +107,11 @@ const API_BASE = 'https://levaro-devis.onrender.com/api';
         throw new Error(firstError || 'Inscription impossible.');
       }
 
-      localStorage.setItem('levaro_token', data.token);
-      window.location.href = '/index.html';
+      // Pas de jeton à l'inscription : l'adresse doit d'abord être confirmée par e-mail.
+      registeredEmail = document.getElementById('email').value;
+      document.getElementById('confirm-text').textContent = data.message;
+      form.style.display = 'none';
+      document.getElementById('confirm-box').style.display = 'block';
 
     } catch (error) {
       errorBox.textContent = error.message;

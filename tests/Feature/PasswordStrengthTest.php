@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class PasswordStrengthTest extends TestCase
@@ -33,6 +34,8 @@ class PasswordStrengthTest extends TestCase
 
     public function test_a_password_with_ten_characters_a_letter_and_a_digit_is_accepted()
     {
+        Http::fake(['api.brevo.com/*' => Http::response(['messageId' => 'test'], 201)]);
+
         $this->register('motdepasse1')->assertStatus(201);
     }
 }

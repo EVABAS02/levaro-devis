@@ -84,6 +84,11 @@
     font-weight: 600; margin-bottom: 24px; display: none;
   }
 
+  .resend-link {
+    background: none; border: none; padding: 0; margin-bottom: 20px; min-height: 44px;
+    color: #FFFFFF; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer;
+  }
+
   /* Onglets de navigation haut de formulaire */
   .tabs { display: flex; justify-content: flex-start; gap: 40px; margin-bottom: 40px; }
   .tabs a {
@@ -183,6 +188,7 @@
       </div>
 
       <p class="auth-error" id="error-box"></p>
+      <button type="button" id="resend-btn" class="resend-link" hidden>Renvoyer l'e-mail de confirmation</button>
 
       <form id="login-form" class="clearfix">
 
@@ -233,10 +239,33 @@
   const API_BASE = 'https://levaro-devis.onrender.com/api';
   const form = document.getElementById('login-form');
   const errorBox = document.getElementById('error-box');
+  const resendButton = document.getElementById('resend-btn');
+
+  resendButton.addEventListener('click', async () => {
+    resendButton.disabled = true;
+
+    try {
+      const response = await fetch(`${API_BASE}/email/resend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ email: document.getElementById('email').value }),
+      });
+
+      errorBox.textContent = response.status === 429
+        ? 'Trop de demandes. Réessayez dans une heure.'
+        : "E-mail renvoyé. Pensez à regarder dans les courriers indésirables.";
+    } catch (error) {
+      errorBox.textContent = "Envoi impossible pour le moment. Réessayez dans un instant.";
+    } finally {
+      errorBox.style.display = 'block';
+      resendButton.disabled = false;
+    }
+  });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     errorBox.style.display = 'none';
+    resendButton.hidden = true;
 
     try {
       const response = await fetch(`${API_BASE}/login`, {
@@ -251,6 +280,7 @@
       const data = await response.json();
 
       if (!response.ok) {
+        resendButton.hidden = !data.needs_verification;
         throw new Error(data.message || 'Connexion impossible.');
       }
 
